@@ -14,6 +14,13 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	area_2d.body_entered.connect(_on_body_entered)
+	if item_data and item_data.weapon_id != "":
+		WeaponDrops.lying[item_data.weapon_id] = true
+
+
+func _exit_tree() -> void:
+	if not Engine.is_editor_hint() and item_data and item_data.weapon_id != "":
+		WeaponDrops.lying.erase(item_data.weapon_id)
 
 func _physics_process(delta: float) -> void:
 	var collision_info = move_and_collide(velocity * delta)
@@ -28,11 +35,30 @@ func _physics_process(delta: float) -> void:
 
 func _on_body_entered( b ) -> void:
 	if b is Player:
-		if item_data:
+		if item_data and item_data.weapon_id != "":
+			_pick_up_weapon(item_data.weapon_id)
+		elif item_data:
 			if PlayerManager.INVENTORY_DATA.add_item(item_data) == true:
 				item_picked_up()
 
+
+## A dropped weapon goes straight into the hero's hand (a new toy should feel
+## immediate); the Smith and the pause menu swap back.
+func _pick_up_weapon(id: String) -> void:
+	if not area_2d.body_entered.is_connected(_on_body_entered):
+		return
+	PlayerManager.unlock_weapon(id)
+	PlayerManager.equip_weapon(id)
+	Sfx.play(&"victory")
+	var w := WeaponCatalog.get_weapon(id)
+	PlayerHud.show_notice("You found a %s! Swap weapons at the Smith." % w.display_name)
+	print("✅ ItemPickup: found weapon %s" % id)
+	item_picked_up()
+
 func item_picked_up() -> void:
+	# Two bodies (or a re-entry) in the same frame must not pick it up twice.
+	if not area_2d.body_entered.is_connected(_on_body_entered):
+		return
 	area_2d.body_entered.disconnect(_on_body_entered)
 	audio_stream_player_2d.play()
 	visible= false

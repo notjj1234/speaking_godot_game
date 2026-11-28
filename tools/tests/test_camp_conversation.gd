@@ -314,8 +314,7 @@ func _test_stat_chips() -> void:
 		and str(chips[0]) == "A  Hit harder - %d gems" % CampShop.price("might"), str(chips))
 	_check("shop: smith chip B is 'Lucky hits - N gems'", chips.size() > 2
 		and str(chips[1]) == "B  Lucky hits - %d gems" % CampShop.price("crit"), str(chips))
-	var sword_label := "C  Put sword away" if PlayerManager.sword_equipped else "C  Use sword"
-	_check("shop: the sword chip says what it does", chips.size() > 2 and str(chips[2]) == sword_label, str(chips))
+	_check("shop: chip C opens the weapons", chips.size() > 2 and str(chips[2]) == "C  Weapons", str(chips))
 	for c in chips:
 		_check("shop: no jargon in '%s'" % c, not (str(c).contains("DMG") or str(c).contains("CRIT")
 			or str(c).contains("SPEED") or str(c).contains("HP")))

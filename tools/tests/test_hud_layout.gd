@@ -101,15 +101,14 @@ func _layers_and_draw_order() -> void:
 	_check("F31: version badge sits under the pause menu", VersionOverlay.layer < PauseMenu.layer)
 	_check("F31: version badge stays above the HUD", VersionOverlay.layer > PlayerHud.layer)
 	var player: Player = PlayerManager.player
-	var had_sword := PlayerManager.sword_equipped
-	PlayerManager.sword_equipped = true
-	var weapon := player.get_node("Sprite2D/WeaponSprite") as Sprite2D
+	var weapon: Node2D = player.weapon_rig
 	for dir in [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]:
 		player.cardinal_direction = dir
-		player.refresh_weapon_sprite()
-		_check("F30: sword keeps z_index 0 facing %s" % player.anim_direction(), weapon.z_index == 0, str(weapon.z_index))
-	PlayerManager.sword_equipped = had_sword
-	player.refresh_weapon_sprite()
+		player.refresh_weapon()
+		_check("F30: weapon keeps z_index 0 facing %s" % player.anim_direction(), weapon.z_index == 0
+			and weapon.held.z_index == 0, str(weapon.z_index))
+	player.cardinal_direction = Vector2.DOWN
+	player.refresh_weapon()
 	var camera := player.find_children("*", "PlayerCamera", true, false)
 	_check("F33: player camera keeps refitting while paused",
 			not camera.is_empty() and (camera[0] as Node).process_mode == Node.PROCESS_MODE_ALWAYS)

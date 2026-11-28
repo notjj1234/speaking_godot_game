@@ -84,8 +84,12 @@ func _test_rejects_bad_saves() -> void:
 
 func _test_reset_clears_inventory() -> void:
 	PlayerManager.INVENTORY_DATA.add_item(load(SWORD))
-	_check("setup: sword in inventory", PlayerManager.has_sword())
+	_check("setup: sword in inventory", PlayerManager.item_count(SWORD) == 1)
+	PlayerManager.unlock_weapon("axe")
+	PlayerManager.equip_weapon("axe")
 	SettingsManager.reset_progress()
+	_check("reset takes the weapons back to the stick", PlayerManager.owned_weapons == PackedStringArray(["stick"])
+			and PlayerManager.equipped_weapon == "stick")
 	var empty := true
 	for s in PlayerManager.INVENTORY_DATA.slots:
 		if s != null:

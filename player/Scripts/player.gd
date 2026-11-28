@@ -20,11 +20,14 @@ var max_hp: int = 6
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var state_machine: PlayerStateMachine = $StateMachine
 @onready var hit_box: HitBox = $HitBox
+@onready var weapon_rig: PlayerWeapon = $Sprite2D/WeaponRig
 
 func _ready() -> void:
 	PlayerManager.player = self
 	state_machine.Initialize(self)
 	hit_box.damaged.connect(_take_damage)
+	PlayerManager.weapon_changed.connect(func(_id: String) -> void: refresh_weapon())
+	refresh_weapon()
 	update_hp(99)  # Initialize HUD with current HP
 
 func _process(_delta: float) -> void:
@@ -50,7 +53,7 @@ func _process(_delta: float) -> void:
 
 func set_direction(force_update: bool = false) -> bool:
 	if direction == Vector2.ZERO and not force_update:
-		refresh_weapon_sprite()
+		refresh_weapon()
 		return false
 
 	var new_dir = cardinal_direction
@@ -63,13 +66,13 @@ func set_direction(force_update: bool = false) -> bool:
 			new_dir = Vector2.UP if input_dir.y < 0 else Vector2.DOWN
 
 	if new_dir == cardinal_direction and not force_update:
-		refresh_weapon_sprite()
+		refresh_weapon()
 		return false
 
 	cardinal_direction = new_dir
 	direction_changed.emit(new_dir)
 	sprite.scale.x = -1 if cardinal_direction == Vector2.LEFT else 1
-	refresh_weapon_sprite()
+	refresh_weapon()
 	return true
 
 func update_animation(state: String) -> void:
@@ -240,29 +243,19 @@ func cardinal_to_relative(direction: Vector2) -> Vector2:
 	return Vector2.ZERO
 
 
-func refresh_weapon_sprite() -> void:
-	var weapon := get_node_or_null("Sprite2D/WeaponSprite") as Sprite2D
-	if weapon == null:
+## Shows the held weapon: on his back between attacks, hidden while stunned.
+## The swing itself is started by the Attack state (PlayerWeapon.swing).
+func refresh_weapon() -> void:
+	if weapon_rig == null:
 		return
+	var w := PlayerManager.current_weapon()
+	if weapon_rig.weapon != w:
+		weapon_rig.apply(w)
 	var stunned := state_machine != null and state_machine.current_state is State_Stun
-	weapon.visible = PlayerManager.sword_equipped and not stunned
-	if not weapon.visible:
-		return
-	weapon.scale = Vector2.ONE
-	# Draw order comes from show_behind_parent only. Any z_index other than 0
-	# leaves the player's y-sorted slot: +1 drew the sword over plants and
-	# enemies in front of the player.
-	weapon.z_index = 0
-	match anim_direction():
-		"down":
-			weapon.position = Vector2(10, 6)
-			weapon.rotation_degrees = 20.0
-			weapon.show_behind_parent = false
-		"up":
-			weapon.position = Vector2(-8, -4)
-			weapon.rotation_degrees = -20.0
-			weapon.show_behind_parent = true
-		_:
-			weapon.position = Vector2(12, 2)
-			weapon.rotation_degrees = 70.0
-			weapon.show_behind_parent = false
+	weapon_rig.visible = not stunned
+	weapon_rig.carry(anim_direction())
+
+
+## Old name, kept for callers that still use it.
+func refresh_weapon_sprite() -> void:
+	refresh_weapon()

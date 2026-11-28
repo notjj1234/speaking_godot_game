@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://items/weapons/weapon_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://items/weapons/sprites/spear.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "spear"
+display_name = "Spear"
+price = 8
+damage_bonus = 1
+reach_bonus = 12.0
+hit_radius = 14.0
+swing_time = 0.3
+style = 1
+trail_color = Color(1, 1, 1, 0)
+sparkles = false
+texture = ExtResource("2")
+grip = Vector2(7.5, 22)
+phrases = PackedStringArray("spear", "long spear", "lance")
+offer_line = "A spear - hits from far away. %d gems. Deal?"
+done_line = "Poke them from far away."

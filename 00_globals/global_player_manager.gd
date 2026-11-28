@@ -16,6 +16,8 @@ const HASTE_MAX := 5
 const CRIT_MAX := 5
 
 signal interact_pressed
+## The held weapon changed (bought, picked up or switched).
+signal weapon_changed(id: String)
 
 
 var player: Player
@@ -28,7 +30,9 @@ var vitality_rank: int = 0
 var might_rank: int = 0
 var haste_rank: int = 0
 var crit_rank: int = 0
-var sword_equipped: bool = false
+## Weapons the hero owns (WeaponCatalog ids) and the one in his hand.
+var owned_weapons: PackedStringArray = PackedStringArray([WeaponCatalog.STARTER])
+var equipped_weapon: String = WeaponCatalog.STARTER
 var last_attack_was_crit: bool = false
 
 func _ready() -> void:
@@ -73,7 +77,8 @@ func bonfire_save_dict() -> Dictionary:
 		"might": might_rank,
 		"haste": haste_rank,
 		"crit": crit_rank,
-		"sword_equipped": sword_equipped,
+		"weapons": Array(owned_weapons),
+		"weapon": equipped_weapon,
 	}
 
 
@@ -83,14 +88,74 @@ func apply_saved_bonfire(data: Dictionary) -> void:
 	might_rank = maxi(int(data.get("might", 0)), 0)
 	haste_rank = clampi(int(data.get("haste", 0)), 0, HASTE_MAX)
 	crit_rank = clampi(int(data.get("crit", 0)), 0, CRIT_MAX)
-	sword_equipped = bool(data.get("sword_equipped", false))
-	if sword_equipped and not has_sword():
-		sword_equipped = false
+	_apply_saved_weapons(data)
 	apply_combat_modifiers()
 
 
+## Weapons from a save. Old saves had the sword as a bag item plus a
+## "sword_equipped" flag: that becomes the owned (and maybe held) sword.
+func _apply_saved_weapons(data: Dictionary) -> void:
+	owned_weapons = PackedStringArray([WeaponCatalog.STARTER])
+	for id in data.get("weapons", []):
+		if WeaponCatalog.has(str(id)) and not owned_weapons.has(str(id)):
+			owned_weapons.append(str(id))
+	var held := str(data.get("weapon", WeaponCatalog.STARTER))
+	if _take_legacy_sword():
+		if not owned_weapons.has("sword"):
+			owned_weapons.append("sword")
+		if bool(data.get("sword_equipped", false)):
+			held = "sword"
+	elif bool(data.get("sword_equipped", false)) and owned_weapons.has("sword"):
+		held = "sword"
+	equipped_weapon = held if owned_weapons.has(held) else WeaponCatalog.STARTER
+	weapon_changed.emit(equipped_weapon)
+
+
+## Removes the old sword item from the bag; true if there was one.
+func _take_legacy_sword() -> bool:
+	var found := false
+	var inv: InventoryData = INVENTORY_DATA
+	for i in inv.slots.size():
+		var slot: SlotData = inv.slots[i]
+		if slot == null or slot.item_data == null:
+			continue
+		if slot.item_data.resource_path == SWORD_PATH or slot.item_data.equip_id == "sword":
+			inv.slots[i] = null
+			found = true
+	if found:
+		inv.emit_changed()
+	return found
+
+
 func attack_damage() -> int:
-	return BASE_ATTACK_DAMAGE + might_rank
+	return BASE_ATTACK_DAMAGE + might_rank + current_weapon().damage_bonus
+
+
+func current_weapon() -> WeaponData:
+	return WeaponCatalog.get_weapon(equipped_weapon)
+
+
+func owns_weapon(id: String) -> bool:
+	return owned_weapons.has(id)
+
+
+## Adds a weapon to the armory. False if it was already owned or unknown.
+func unlock_weapon(id: String) -> bool:
+	if not WeaponCatalog.has(id) or owned_weapons.has(id):
+		return false
+	owned_weapons.append(id)
+	return true
+
+
+## Puts an owned weapon in the hero's hand (and saves). False if not owned.
+func equip_weapon(id: String) -> bool:
+	if not owned_weapons.has(id):
+		return false
+	equipped_weapon = id
+	apply_combat_modifiers()
+	weapon_changed.emit(id)
+	SaveManager.save_game()
+	return true
 
 
 func crit_chance() -> float:
@@ -111,12 +176,12 @@ func apply_combat_modifiers() -> void:
 		return
 	var hurt: HurtBox = player.get_node_or_null("Sprite2D/AttackHurtBox")
 	if hurt:
-		hurt.damage = BASE_ATTACK_DAMAGE + might_rank
+		hurt.damage = attack_damage()
 	var walk := player.get_node_or_null("StateMachine/Walk")
 	if walk:
 		walk.set("move_speed", BASE_WALK_SPEED * (1.0 + 0.08 * float(haste_rank)))
-	if player.has_method("refresh_weapon_sprite"):
-		player.refresh_weapon_sprite()
+	if player.has_method("refresh_weapon"):
+		player.refresh_weapon()
 
 
 func revive_for_horde() -> void:
@@ -189,25 +254,6 @@ func item_count(item_path: String) -> int:
 		if slot.item_data.resource_path == item_path:
 			total += slot.quantity
 	return total
-
-
-func has_sword() -> bool:
-	for slot in INVENTORY_DATA.slots:
-		if slot == null or slot.item_data == null:
-			continue
-		if slot.item_data.resource_path == SWORD_PATH or slot.item_data.equip_id == "sword":
-			return true
-	return false
-
-
-func toggle_sword() -> void:
-	if not has_sword():
-		sword_equipped = false
-		apply_combat_modifiers()
-		return
-	sword_equipped = not sword_equipped
-	apply_combat_modifiers()
-	SaveManager.save_game()
 
 
 func _rank_for(stat: String) -> int:

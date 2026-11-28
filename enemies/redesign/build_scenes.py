@@ -66,9 +66,9 @@ ENEMIES = {
         tint="Color(0.9, 1.05, 0.9, 1)",
         vision="-14, 0, 14, 0, 58, 58, -58, 58",
         item_swap={},
-        drop_ext_keep=["14_t3vbn", "15_j3imk", "18_sword"],
-        drops=[("15_j3imk", 100.0, 1, 2), ("14_t3vbn", 100.0, 1, 1),
-               ("18_sword", 8.0, 1, 1)],
+        # Weapons are no longer drop-table items (see items/weapons/weapon_drops.gd).
+        drop_ext_keep=["14_t3vbn", "15_j3imk"],
+        drops=[("15_j3imk", 100.0, 1, 2), ("14_t3vbn", 100.0, 1, 1)],
         chase_extra="",
     ),
 }

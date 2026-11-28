@@ -5,8 +5,9 @@ extends Node
 ## the deal. Options always show as lettered chips (A, B, C...). With a working
 ## mic a tap only opens the Say-it box and the spoken phrase confirms it; with
 ## no STT (or the mic denied) a tap acts at once and skips practice.
+## The Smith's "Weapons" opens ARMORY: one chip per weapon (buy or switch).
 
-enum Step { IDLE, ASK, OFFER, PRACTICE }
+enum Step { IDLE, ASK, OFFER, PRACTICE, ARMORY }
 
 signal line_changed(text: String)
 ## A conversation opened (npc_id is "fire" for the camp fire).
@@ -168,6 +169,8 @@ func submit_transcript(text: String) -> void:
 			_handle_offer(heard)
 		Step.PRACTICE:
 			_handle_practice(heard)
+		Step.ARMORY:
+			_handle_armory(heard)
 
 
 ## Tap-chip entry point. In voice mode a tap only opens (or retargets) the
@@ -195,6 +198,13 @@ func _act_on(choice_id: String) -> void:
 				_complete_purchase(false, -1.0)
 			else:
 				_back_to_ask(str(_data.get("anything_else", "")))
+		Step.ARMORY:
+			if choice_id == "back":
+				_back_to_ask(str(_data.get("anything_else", "")))
+			elif choice_id == "bye":
+				_farewell()
+			elif CampShop.weapon_id(choice_id) != "":
+				_pick_weapon(CampShop.weapon_id(choice_id))
 
 
 func leave() -> void:
@@ -248,6 +258,11 @@ func _handle_ask(heard: String) -> void:
 	for id in offers:
 		intents[id] = offers[id].get("phrases", [])
 	intents["bye"] = CampLines.BYE
+	if _has_armory():
+		# "Axe!" at the Smith goes straight to the axe.
+		for id in WeaponCatalog.ids():
+			if id != PlayerManager.equipped_weapon:
+				intents[CampShop.WEAPON_PREFIX + id] = WeaponCatalog.get_weapon(id).phrases
 	var talk: Array = _data.get("small_talk", [])
 	for i in talk.size():
 		intents["talk:%d" % i] = talk[i].get("expect", [])
@@ -256,6 +271,8 @@ func _handle_ask(heard: String) -> void:
 		_farewell()
 	elif offers.has(intent):
 		_pick_offer(intent)
+	elif CampShop.weapon_id(intent) != "":
+		_pick_weapon(CampShop.weapon_id(intent))
 	elif intent.begins_with("talk:"):
 		_say(str(talk[int(intent.substr(5))].get("reply", "")))
 	else:
@@ -275,6 +292,9 @@ func _pick_offer(offer_id: String) -> void:
 		leave()
 		action_chosen.emit(offer_id)
 		return
+	if offer.get("menu", "") == "armory":
+		_open_armory()
+		return
 	var refused := CampShop.refusal(offer_id)
 	if refused != "":
 		var refuse: Dictionary = _data.get("refuse", {})
@@ -282,15 +302,9 @@ func _pick_offer(offer_id: String) -> void:
 		if line == "":
 			line = "Can't do that one right now."
 		var why := {"broke": _broke_text(offer_id), "full": "Your pack is full",
-			"maxed": "Already maxed out", "no_sword": "You have no sword yet"}
+			"maxed": "Already maxed out"}
 		_feedback(&"error", str(why.get(refused, "")), false)
 		_back_to_ask(line)
-		return
-	if offer_id == "sword":
-		CampShop.buy("sword", false)
-		_feedback(&"accept", "Sword on" if PlayerManager.sword_equipped else "Sword off", true)
-		var done_key := "done" if PlayerManager.sword_equipped else "done_off"
-		_back_to_ask(str(offer.get(done_key, offer.get("done", ""))))
 		return
 	_offer_id = offer_id
 	_step = Step.OFFER
@@ -298,8 +312,77 @@ func _pick_offer(offer_id: String) -> void:
 
 
 func _offer_line() -> String:
+	var wid := CampShop.weapon_id(_offer_id)
+	if wid != "":
+		return WeaponCatalog.get_weapon(wid).offer_line % CampShop.price(_offer_id)
 	var offer: Dictionary = _data["offers"][_offer_id]
 	return str(offer.get("offer", "%d gems. Deal?")) % CampShop.price(_offer_id)
+
+
+# --- weapons (the Smith) ---------------------------------------------------
+
+func _has_armory() -> bool:
+	var offers: Dictionary = _data.get("offers", {})
+	for id in offers:
+		if offers[id].get("menu", "") == "armory":
+			return true
+	return false
+
+
+func _open_armory() -> void:
+	_step = Step.ARMORY
+	_say(str(_data.get("armory_line", "Pick one.")))
+
+
+func _handle_armory(heard: String) -> void:
+	var intents := {"back": ["back", "go back", "never mind", "nothing"], "bye": CampLines.BYE}
+	for id in WeaponCatalog.ids():
+		if id != PlayerManager.equipped_weapon:
+			intents[CampShop.WEAPON_PREFIX + id] = WeaponCatalog.get_weapon(id).phrases
+	var intent := IntentMatcher.best_intent(heard, intents)
+	if intent == "":
+		_say(str(_data.get("armory_line", "Pick one.")))
+		return
+	_act_on(intent)
+
+
+## Owned: switch for free. Not owned: the usual offer -> practice -> buy.
+func _pick_weapon(id: String) -> void:
+	var w := WeaponCatalog.get_weapon(id)
+	if PlayerManager.owns_weapon(id):
+		if PlayerManager.equipped_weapon == id:
+			_back_to_ask(str(_data.get("holding", "")))
+			return
+		PlayerManager.equip_weapon(id)
+		_feedback(&"accept", "Now holding: %s" % w.display_name, true)
+		_back_to_ask(str(_data.get("switch", "")))
+		return
+	var offer_id := CampShop.WEAPON_PREFIX + id
+	var refused := CampShop.refusal(offer_id)
+	if refused != "":
+		var refuse: Dictionary = _data.get("refuse", {})
+		var line := str(refuse.get(refused, ""))
+		_feedback(&"error", _broke_text(offer_id) if refused == "broke" else "Can't buy that", false)
+		_back_to_ask(line if line != "" else "Can't do that one right now.")
+		return
+	_offer_id = offer_id
+	_step = Step.OFFER
+	_say(_offer_line())
+
+
+## One chip per weapon except the one in his hand, then Back.
+func _armory_choices() -> Array:
+	var raw: Array = []
+	for id in WeaponCatalog.ids():
+		if id == PlayerManager.equipped_weapon:
+			continue
+		var w := WeaponCatalog.get_weapon(id)
+		var label := "%s - %d gems" % [w.display_name, w.price]
+		if PlayerManager.owns_weapon(id):
+			label = "Use %s" % w.display_name
+		raw.append({"id": CampShop.WEAPON_PREFIX + id, "label": label, "say": w.display_name, "icon": w.texture})
+	raw.append({"id": "back", "label": "Back", "say": "Back"})
+	return raw
 
 
 func _handle_offer(heard: String) -> void:
@@ -364,7 +447,12 @@ func _complete_purchase(first_try: bool, score: float) -> void:
 	var praise := str(_data.get("praise_first" if first_try else "praise", ""))
 	if score >= 0.0:
 		praise += " (score %d/100)" % int(round(score))
-	var done := str(_data["offers"][offer_id].get("done", ""))
+	var wid := CampShop.weapon_id(offer_id)
+	var done := ""
+	if wid != "":
+		done = WeaponCatalog.get_weapon(wid).done_line
+	else:
+		done = str(_data["offers"][offer_id].get("done", ""))
 	_back_to_ask(("%s %s" % [praise, done]).strip_edges())
 
 
@@ -411,15 +499,15 @@ func _choices() -> Array:
 	if _step == Step.OFFER:
 		raw.append({"id": "yes", "label": "Yes", "say": "Yes"})
 		raw.append({"id": "no", "label": "No", "say": "No"})
+	elif _step == Step.ARMORY:
+		raw = _armory_choices()
 	else:
 		var offers: Dictionary = _data.get("offers", {})
 		for id in offers:
 			var offer: Dictionary = offers[id]
 			var label := str(offer.get("label", id))
-			if id == "sword" and PlayerManager.sword_equipped and offer.has("label_on"):
-				label = str(offer["label_on"])
 			var say := str(offer.get("say", label))
-			if not offer.get("action", false) and id != "sword":
+			if not offer.get("action", false) and offer.get("menu", "") == "":
 				label = "%s - %d gems" % [label, CampShop.price(id)]
 			raw.append({"id": id, "label": label, "say": say})
 		var bye := str(_data.get("bye_label", "Bye"))
@@ -465,7 +553,11 @@ func _phrases_for(choice_id: String) -> Array:
 			out.append_array(CampLines.NO)
 		"bye":
 			out.append_array(CampLines.BYE)
+		"back":
+			out.append_array(["back", "go back", "never mind"])
 		_:
+			if CampShop.weapon_id(choice_id) != "":
+				out.append_array(WeaponCatalog.get_weapon(CampShop.weapon_id(choice_id)).phrases)
 			var offers: Dictionary = _data.get("offers", {})
 			if offers.has(choice_id):
 				out.append_array(offers[choice_id].get("phrases", []))

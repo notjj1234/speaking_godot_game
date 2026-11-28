@@ -1,7 +1,7 @@
 [gd_scene load_steps=45 format=3 uid="uid://drgp3w18p3w2l"]
 
 [ext_resource type="Script" uid="uid://k5jh1el2xjrm" path="res://player/Scripts/player.gd" id="1_c5xc7"]
-[ext_resource type="Texture2D" uid="uid://cnxgokvn1s2sh" path="res://player/Sprites/PlayerSprite02.png" id="2_enqah"]
+[ext_resource type="Texture2D" path="res://player/Sprites/PlayerSprite03.png" id="2_enqah"]
 [ext_resource type="Texture2D" uid="uid://cqjet67ve3ixg" path="res://player/Sprites/AttackSprite01.png" id="3_s0ggu"]
 [ext_resource type="Script" uid="uid://bjtewa4vaf724" path="res://player/Scripts/player_state_machine.gd" id="3_vwcdb"]
 [ext_resource type="Texture2D" uid="uid://bn2dsccwr6idn" path="res://player/Sprites/Shadow.png" id="4_iacrr"]
@@ -15,7 +15,7 @@
 [ext_resource type="Script" uid="uid://cbr4thweayepd" path="res://player/Scripts/state_stun.gd" id="11_oeayg"]
 [ext_resource type="PackedScene" uid="uid://dtb0tphufv7r" path="res://general_nodes/hit_box/hit_box.tscn" id="13_bt1vk"]
 [ext_resource type="AudioStream" uid="uid://cj304224ri7rj" path="res://player/Audio/hit_player.wav" id="14_am60g"]
-[ext_resource type="Texture2D" uid="uid://bfjb4qom020yu" path="res://items/Sprites/sword.png" id="15_sword"]
+[ext_resource type="Script" path="res://player/Scripts/player_weapon.gd" id="15_weapon"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_6ntk7"]
 
@@ -270,7 +270,7 @@ tracks/0/keys = {
 }
 tracks/1/type = "value"
 tracks/1/imported = false
-tracks/1/enabled = true
+tracks/1/enabled = false
 tracks/1/path = NodePath("Sprite2D/AttackHurtBox:position")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
@@ -298,7 +298,7 @@ tracks/0/keys = {
 }
 tracks/1/type = "value"
 tracks/1/imported = false
-tracks/1/enabled = true
+tracks/1/enabled = false
 tracks/1/path = NodePath("Sprite2D/AttackHurtBox:position")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
@@ -326,7 +326,7 @@ tracks/0/keys = {
 }
 tracks/1/type = "value"
 tracks/1/imported = false
-tracks/1/enabled = true
+tracks/1/enabled = false
 tracks/1/path = NodePath("Sprite2D/AttackHurtBox:position")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
@@ -354,7 +354,7 @@ tracks/0/keys = {
 }
 tracks/1/type = "value"
 tracks/1/imported = false
-tracks/1/enabled = true
+tracks/1/enabled = false
 tracks/1/path = NodePath("Sprite2D/AttackHurtBox:position")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
@@ -620,12 +620,9 @@ texture = ExtResource("2_enqah")
 hframes = 16
 vframes = 3
 
-[node name="WeaponSprite" type="Sprite2D" parent="Sprite2D"]
-texture_filter = 1
-visible = false
-z_index = 1
-position = Vector2(10, 6)
-texture = ExtResource("15_sword")
+[node name="WeaponRig" type="Node2D" parent="Sprite2D"]
+show_behind_parent = true
+script = ExtResource("15_weapon")
 
 [node name="AttackEffectSprite" type="Sprite2D" parent="Sprite2D"]
 texture_filter = 1

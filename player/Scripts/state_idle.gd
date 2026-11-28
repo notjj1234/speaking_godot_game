@@ -8,7 +8,7 @@ class_name State_Idle extends State
 # What happens when player enters the State
 func enter() -> void:
 	player.update_animation("idle")
-	player.refresh_weapon_sprite()
+	player.refresh_weapon()
 
 # What happens when player exits the State
 func exit() -> void:

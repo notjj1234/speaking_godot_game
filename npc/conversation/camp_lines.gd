@@ -21,8 +21,11 @@ const NPCS := {
 		"anything_else": "Anything else?",
 		"clarify": [
 			"Hit harder, or land more big hits?",
-			"Speak up. Hit harder, big hits, or your sword?",
+			"Speak up. Hit harder, lucky hits, or a new weapon?",
 		],
+		"armory_line": "Pick your weapon.",
+		"holding": "You're already holding that one.",
+		"switch": "Good choice. Swing it well.",
 		"farewell": "Now get out there.",
 		"practice_intro": "Swear the smith's oath: '%s'",
 		"praise_first": "Clean as steel! One gem off.",
@@ -32,7 +35,6 @@ const NPCS := {
 			"broke": "Come back with more gems.",
 			"maxed": "Can't sharpen that any further.",
 			"full": "",
-			"no_sword": "You don't even have a sword.",
 		},
 		"offers": {
 			"might": {
@@ -51,13 +53,13 @@ const NPCS := {
 				"phrases": ["big hits", "big hit", "crit", "crits", "critical", "critical hits", "sharper eye", "lucky hits",
 					"weak spots", "precision"],
 			},
-			"sword": {
-				"label": "Use sword",
-				"label_on": "Put sword away",
-				"say": "Sword",
-				"done": "Sword's on your belt.",
-				"done_off": "Sword's put away. Fists it is.",
-				"phrases": ["sword", "equip", "unequip", "equip my sword", "put it away"],
+			"weapons": {
+				"label": "Weapons",
+				"say": "Weapons",
+				# Opens the weapon list (CampConversation Step.ARMORY); the
+				# weapons themselves come from WeaponCatalog.
+				"menu": "armory",
+				"phrases": ["weapons", "weapon", "new weapon", "switch weapon", "change weapon", "armory"],
 			},
 		},
 		"small_talk": [
@@ -82,7 +84,6 @@ const NPCS := {
 			"broke": "Bring a few more gems and we'll train.",
 			"maxed": "You're already as quick as they come!",
 			"full": "",
-			"no_sword": "",
 		},
 		"offers": {
 			"vitality": {
@@ -124,7 +125,6 @@ const NPCS := {
 			"broke": "No gems, no grub, I'm afraid.",
 			"maxed": "",
 			"full": "Your pack's full of my stew already!",
-			"no_sword": "",
 		},
 		"offers": {
 			"apple": {
@@ -158,7 +158,7 @@ const NPCS := {
 		"praise_first": "",
 		"praise": "",
 		"retry": "",
-		"refuse": {"broke": "", "maxed": "", "full": "", "no_sword": ""},
+		"refuse": {"broke": "", "maxed": "", "full": ""},
 		"offers": {
 			"fight": {
 				"label": "Fight on",
