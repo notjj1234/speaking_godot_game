@@ -491,6 +491,12 @@ func set_choices(choices: Array, on_choice: Callable) -> void:
 	for choice in choices:
 		var id := str(choice.get("id", ""))
 		var btn := _make_button(str(choice.get("label", id)))
+		var icon = choice.get("icon", null)
+		if icon is Texture2D:
+			# A picture on the chip (weapons): kids see what they're picking.
+			btn.icon = icon
+			btn.add_theme_constant_override("icon_max_width", 18)
+			btn.add_theme_constant_override("h_separation", 6)
 		choice_row.add_child(btn)
 		if _input_layer != 0:
 			UiInputRouter.bind_button(btn, _pick_choice.bind(id), _input_layer)

@@ -70,6 +70,7 @@ func disable_hurt_box() -> void:
 		hurt_box.monitoring = false
 
 func drop_items() -> void:
+	_drop_weapon()
 	if drops.size() == 0:
 		return
 	
@@ -87,3 +88,17 @@ func drop_items() -> void:
 			drop.velocity = enemy.velocity.rotated(randf_range(-1.5, 1.5)) * randf_range(0.9, 1.5)
 	
 	pass
+
+
+## Rare weapon drop (always from a boss while any are left): horde only.
+func _drop_weapon() -> void:
+	var id := WeaponDrops.roll(enemy.is_boss(), WeaponDrops.rng, WeaponDrops.in_horde(get_tree()))
+	if id == "":
+		return
+	var drop: ItemPickup = PICKUP.instantiate() as ItemPickup
+	drop.item_data = WeaponCatalog.item_for(id)
+	enemy.get_parent().call_deferred("add_child", drop)
+	drop.global_position = enemy.global_position
+	drop.call_deferred("reset_physics_interpolation")
+	WeaponDrops.lying[id] = true
+	print("✅ Enemy dropped weapon %s" % id)

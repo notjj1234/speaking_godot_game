@@ -49,6 +49,11 @@ var _load_confirm_layer: int = 0
 @onready var _word_title: Label = $Control/MenuRoot/Center/MenuCard/Card/Columns/RightColumn/WordPanel/WordColumn/Title
 ## Shown instead of an all-empty inventory grid.
 var inventory_empty_label: Label
+## "Weapon" row: one picture button per owned weapon; tap to hold it. Hidden
+## while the hero only has the starter stick.
+var weapon_row: HBoxContainer
+var _weapon_box: HBoxContainer
+const WEAPON_GOLD := Color(0.93, 0.71, 0.18, 1)
 @onready var music_quieter_button: Button = %MusicQuieter
 @onready var music_louder_button: Button = %MusicLouder
 
@@ -109,6 +114,7 @@ func _tidy_layout() -> void:
 	var data = _inventory_grid.get("data")
 	if data and not data.changed.is_connected(_refresh_inventory_empty):
 		data.changed.connect(_refresh_inventory_empty)
+	_build_weapon_row()
 	_menu_card.resized.connect(_place_close_icon)
 	_menu_card.item_rect_changed.connect(_place_close_icon)
 
@@ -125,6 +131,80 @@ func _refresh_inventory_empty() -> void:
 				break
 	_inventory_panel.visible = not empty
 	inventory_empty_label.visible = empty
+
+
+func _build_weapon_row() -> void:
+	weapon_row = HBoxContainer.new()
+	weapon_row.name = "WeaponRow"
+	weapon_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	weapon_row.add_theme_constant_override("separation", 6)
+	var label := Label.new()
+	label.text = "Weapon"
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.9))
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
+	label.add_theme_constant_override("outline_size", 4)
+	weapon_row.add_child(label)
+	_weapon_box = HBoxContainer.new()
+	_weapon_box.add_theme_constant_override("separation", 4)
+	weapon_row.add_child(_weapon_box)
+	weapon_row.visible = false
+	var column := _inventory_panel.get_parent()
+	column.add_child(weapon_row)
+	column.move_child(weapon_row, inventory_empty_label.get_index() + 1)
+	PlayerManager.weapon_changed.connect(func(_id: String) -> void:
+		if visible:
+			_refresh_weapon_row()
+			_route_pointer())
+
+
+func weapon_buttons() -> Array:
+	if _weapon_box == null:
+		return []
+	return _weapon_box.get_children().filter(func(c): return c is Button and not c.is_queued_for_deletion())
+
+
+func _refresh_weapon_row() -> void:
+	if _weapon_box == null:
+		return
+	for child in _weapon_box.get_children():
+		UiInputRouter.unbind(child)
+		_weapon_box.remove_child(child)
+		child.queue_free()
+	var owned := PlayerManager.owned_weapons
+	weapon_row.visible = owned.size() > 1
+	if not weapon_row.visible:
+		return
+	for id in WeaponCatalog.ids():
+		if not owned.has(id):
+			continue
+		var w := WeaponCatalog.get_weapon(id)
+		var btn := Button.new()
+		btn.set_meta("weapon_id", id)
+		btn.icon = w.texture
+		btn.tooltip_text = w.display_name
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.expand_icon = true
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(0.1, 0.07, 0.05, 0.85)
+		box.set_corner_radius_all(6)
+		box.set_content_margin_all(6)
+		var held := id == PlayerManager.equipped_weapon
+		box.set_border_width_all(3 if held else 1)
+		box.border_color = WEAPON_GOLD if held else Color(1, 1, 1, 0.35)
+		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			btn.add_theme_stylebox_override(state, box)
+		for key in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
+			btn.add_theme_color_override(key, Color.WHITE)
+		btn.custom_minimum_size = Vector2(48, 56)
+		btn.pressed.connect(_on_weapon_pressed.bind(id))
+		_weapon_box.add_child(btn)
+
+
+func _on_weapon_pressed(id: String) -> void:
+	if PlayerManager.equipped_weapon != id and PlayerManager.equip_weapon(id):
+		Sfx.play(&"accept")
 
 
 ## The close X lives inside the card's top-right corner.
@@ -161,6 +241,8 @@ func _route_pointer() -> void:
 	for slot in item_grid.get_children():
 		if slot is InventorySlotUI and not slot.is_queued_for_deletion():
 			slot.route(input_layer)
+	for btn in weapon_buttons():
+		UiInputRouter.bind(btn, _on_weapon_pressed.bind(str(btn.get_meta("weapon_id"))), input_layer)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -209,6 +291,7 @@ func show_pause_menu() -> void:
 	if input_layer == 0:
 		input_layer = UiInputRouter.push_layer(&"pause", self)
 	_sync_tutorial_buttons()
+	_refresh_weapon_row()
 	shown.emit()
 	_route_pointer()
 	current_page = 0

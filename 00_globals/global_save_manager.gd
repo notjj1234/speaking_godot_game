@@ -22,7 +22,8 @@ var current_save: Dictionary = {
 		"might": 0,
 		"haste": 0,
 		"crit": 0,
-		"sword_equipped": false
+		"weapons": ["stick"],
+		"weapon": "stick"
 	}
 }
 
@@ -182,7 +183,8 @@ func reset_save() -> void:
 			"might": 0,
 			"haste": 0,
 			"crit": 0,
-			"sword_equipped": false
+			"weapons": ["stick"],
+			"weapon": "stick"
 		}
 	}
 	var tracker := get_node_or_null("/root/ProgressTracker")

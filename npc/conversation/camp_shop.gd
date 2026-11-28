@@ -8,6 +8,12 @@ const ITEM_PRICES := {"apple": 2, "potion": 4}
 const CARRY_CAP := 3
 const DISCOUNT := 1
 const STATS := ["vitality", "might", "haste", "crit"]
+## Weapon offers are "weapon:<WeaponCatalog id>".
+const WEAPON_PREFIX := "weapon:"
+
+
+static func weapon_id(offer_id: String) -> String:
+	return offer_id.substr(WEAPON_PREFIX.length()) if offer_id.begins_with(WEAPON_PREFIX) else ""
 
 
 static func price(offer_id: String) -> int:
@@ -15,6 +21,8 @@ static func price(offer_id: String) -> int:
 		return PlayerManager.upgrade_cost(offer_id)
 	if ITEM_PRICES.has(offer_id):
 		return ITEM_PRICES[offer_id]
+	if weapon_id(offer_id) != "":
+		return WeaponCatalog.get_weapon(weapon_id(offer_id)).price
 	return 0
 
 
@@ -22,14 +30,14 @@ static func discounted_price(offer_id: String) -> int:
 	return maxi(price(offer_id) - DISCOUNT, 1)
 
 
-## Returns "", "maxed", "no_sword", "full" or "broke" (checked in that order).
+## Returns "", "maxed", "owned", "full" or "broke" (checked in that order).
 static func refusal(offer_id: String) -> String:
 	if offer_id == "haste" and PlayerManager.haste_rank >= PlayerManager.HASTE_MAX:
 		return "maxed"
 	if offer_id == "crit" and PlayerManager.crit_rank >= PlayerManager.CRIT_MAX:
 		return "maxed"
-	if offer_id == "sword" and not PlayerManager.has_sword():
-		return "no_sword"
+	if weapon_id(offer_id) != "" and PlayerManager.owns_weapon(weapon_id(offer_id)):
+		return "owned"
 	if ITEM_PATHS.has(offer_id) and PlayerManager.item_count(ITEM_PATHS[offer_id]) >= CARRY_CAP:
 		return "full"
 	if PlayerManager.bonfire_points < price(offer_id):
@@ -45,11 +53,21 @@ static func buy(offer_id: String, discounted: bool) -> bool:
 		return err == ""
 	if ITEM_PATHS.has(offer_id):
 		return _buy_item(offer_id, discounted_price(offer_id) if discounted else price(offer_id))
-	if offer_id == "sword":
-		PlayerManager.toggle_sword()
-		return true
+	if weapon_id(offer_id) != "":
+		return _buy_weapon(weapon_id(offer_id), discounted_price(offer_id) if discounted else price(offer_id))
 	print("❌ CampShop: unknown offer '%s'" % offer_id)
 	return false
+
+
+## Pays, adds it to the armory and puts it in the hero's hand (which saves).
+static func _buy_weapon(id: String, cost: int) -> bool:
+	if PlayerManager.owns_weapon(id) or PlayerManager.bonfire_points < cost:
+		return false
+	PlayerManager.bonfire_points -= cost
+	PlayerManager.unlock_weapon(id)
+	PlayerManager.equip_weapon(id)
+	print("✅ CampShop: bought weapon %s for %d" % [id, cost])
+	return true
 
 
 static func _buy_item(offer_id: String, cost: int) -> bool:

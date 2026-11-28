@@ -16,7 +16,6 @@
 [ext_resource type="Script" uid="uid://d3rynod850lw6" path="res://enemies/scripts/drop_data.gd" id="13_6csyn"]
 [ext_resource type="Resource" uid="uid://cvfs8nrh4q5bo" path="res://items/gem.tres" id="14_1c4yi"]
 [ext_resource type="Resource" uid="uid://cspdl2unf3uss" path="res://items/apple.tres" id="15_ugsk4"]
-[ext_resource type="Resource" uid="uid://b8sworditemlq01" path="res://items/sword.tres" id="16_sword"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_uvnwc"]
 radius = 13.0384
@@ -675,13 +674,6 @@ probability = 100.0
 min_amount = 1
 max_amount = 3
 
-[sub_resource type="Resource" id="Resource_sword"]
-script = ExtResource("13_6csyn")
-item = ExtResource("16_sword")
-probability = 8.0
-min_amount = 1
-max_amount = 1
-
 [sub_resource type="Animation" id="Animation_cjcsw"]
 length = 0.001
 tracks/0/type = "value"
@@ -803,7 +795,7 @@ next_state = NodePath("../Idle")
 
 [node name="Destroy" type="Node" parent="EnemyStateMachine"]
 script = ExtResource("12_eckar")
-drops = Array[ExtResource("13_6csyn")]([SubResource("Resource_umlv4"), SubResource("Resource_8lxjo"), SubResource("Resource_sword")])
+drops = Array[ExtResource("13_6csyn")]([SubResource("Resource_umlv4"), SubResource("Resource_8lxjo")])
 
 [node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="."]
 bus = "SFX"

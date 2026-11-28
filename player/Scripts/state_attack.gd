@@ -14,10 +14,22 @@ var attacking: bool = false
 
 @onready var hurt_box: HurtBox = %AttackHurtBox
 
+## Distance from the body to the hit circle with no weapon reach.
+const BASE_REACH := 17.0
+
+
 func enter() -> void:
-	player.update_animation("attack")
-	player.refresh_weapon_sprite()
-	attack_anim.play("attack_" + player.anim_direction())
+	var weapon := PlayerManager.current_weapon()
+	var dir := player.anim_direction()
+	# Body frames (and the swoosh) run at the weapon's speed: 0.3 s is the
+	# animations' own length.
+	var speed := 0.3 / maxf(weapon.swing_time, 0.05)
+	animation_player.play("attack_" + dir, -1, speed)
+	player.refresh_weapon()
+	player.weapon_rig.swing(dir, weapon, weapon.swing_time)
+	attack_anim.play("attack_" + dir, -1, speed)
+	attack_anim.get_parent().modulate = weapon.trail_color
+	_place_hurt_box(dir, weapon)
 	animation_player.animation_finished.connect(end_attack)
 	
 	audio.stream = attack_sound
@@ -31,6 +43,22 @@ func enter() -> void:
 		hurt_box.damage = PlayerManager.roll_attack_damage()
 		hurt_box.was_crit = PlayerManager.last_attack_was_crit
 		hurt_box.monitoring = true
+
+## The hit circle sits in front of him at the weapon's reach and size.
+## (Under the flipped Sprite2D, "side" is always +x.)
+func _place_hurt_box(dir: String, weapon: WeaponData) -> void:
+	var reach := BASE_REACH + weapon.reach_bonus
+	match dir:
+		"down":
+			hurt_box.position = Vector2(0, reach)
+		"up":
+			hurt_box.position = Vector2(0, -reach)
+		_:
+			hurt_box.position = Vector2(reach, 0)
+	var shape := hurt_box.get_child(0) as CollisionShape2D
+	if shape and shape.shape is CircleShape2D:
+		(shape.shape as CircleShape2D).radius = weapon.hit_radius
+
 
 func exit() -> void:
 	animation_player.animation_finished.disconnect(end_attack)

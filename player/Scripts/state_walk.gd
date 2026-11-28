@@ -7,7 +7,7 @@ class_name State_Walk extends State
 
 func enter() -> void:
 	player.update_animation("walk")
-	player.refresh_weapon_sprite()
+	player.refresh_weapon()
 
 func exit() -> void:
 	pass
