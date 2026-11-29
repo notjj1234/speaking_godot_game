@@ -4,7 +4,8 @@
   body map built from it per frame (girl_body): a slimmer figure (a few
   columns taken out of everything below the chin, so shoulders, chest, arms
   and stance narrow together and the head reads bigger), a waist, slimmer
-  legs and daintier boots; the boy's face with lash flicks and pink lipstick. Every hairstyle and
+  legs and daintier boots; a narrower head and face with a tapered jaw
+  (girl_head), the boy's eyes with lash flicks, and pink lipstick. Every hairstyle and
   bottom is generated again on her body (parts_<style>_girl.png,
   bottom_<id>_girl.png); the boy's files are untouched.
 - "bottom": skirts and shorts generated PER FRAME from the labelled pants
@@ -33,17 +34,32 @@ PROTECT = (set(range(M.S_CAPE, M.S_CAPE + 3)) | set(range(M.S_SHIRT, M.S_SHIRT +
 # Lashes, in reference-frame pixels (eyes on row 22: down x 28-30 / 33-35, side x 36-38).
 # Stun frame 30 has shut eyes (a line on row 22): the lashes sit on that line.
 # Her eyes are the boy's eyes; only a small flick at each eye's outer top
-# corner (2 px facing down, 1 px side) says "lashes".
+# corner (2 px facing down, 1 px side) says "lashes". They are drawn by
+# girl_head, after the hair and the narrowing, so no hairstyle trims them.
 LASHES = {
 	"down": [(27, 21), (26, 20), (36, 21), (37, 20)],
-	"side": [(35, 21)],
+	"side": [(34, 21)],
 	"up": [],
 }
 LASH_OVERRIDES = {30: [(27, 22), (26, 21), (36, 22), (37, 21)]}
 
+# Her head: narrower and softer than his. Above the neck these columns are
+# taken out (girl_head): facing down / up one cheek column each side, between
+# the eyes (28-29 / 34-35) and the face edge, so face and hair dome are both
+# 2 px narrower; facing sideways one at the back of the skull (so behind her
+# head moves 1 px in, like her body below the neck: braids, wings and cape
+# don't kink) and one cheek column in front of the ear (her eye, nose and
+# mouth move 1 px back, the same eye). Run AFTER each
+# girl layer is drawn (body, hairstyles, worn items), so they stay aligned.
+HEAD_DROP = {"down": [27, 36], "up": [27, 36], "side": [28, 33]}
+HEAD_CX = {"down": 32, "up": 32, "side": 29}
+# Facing down her jaw tapers: this face row (above the chin row) loses its
+# outer face pixel on each side.
+CHIN_TAPER_ROW = 26
+
 # The girl's figure: rows from the neck down lose these columns (outer parts
 # slide in towards the middle), then the waist and legs are eroded 1 px.
-# Below the chin (row 27): her face, mouth included, stays the boy's.
+# Above it her head is narrowed by girl_head (HEAD_DROP), not by these.
 NECK_ROW = {"down": 28, "up": 28, "side": 28}
 # Her mouth (reference-frame pixels, the blush slot on the boy) gets lipstick.
 MOUTH = {"down": [(31, 25), (32, 25)], "side": [(39, 25)], "up": []}
@@ -63,6 +79,92 @@ def _drop_cols(s, y0: int, cols: list[int], cx: int) -> None:
 		left = [row[x] for x in range(cx) if x not in cols]
 		right = [row[x] for x in range(cx, M.FW) if x not in cols]
 		s[y] = [CLEAR] * nl + left + right + [CLEAR] * nr
+
+
+def _drop_cols_merge(s, y1: int, cols: list[int], cx: int) -> None:
+	"""Like _drop_cols for rows above y1, but a dropped pixel survives in its
+	outer neighbour's place when that neighbour is empty (thin rims, strands
+	and brim edges don't vanish with their column)."""
+	for y in range(0, min(y1, M.FW)):
+		row = s[y][:]
+		for c in sorted(cols, key=lambda c: abs(c - cx), reverse=True):
+			o = c - 1 if c < cx else c + 1
+			if 0 <= o < M.FW and row[o] == CLEAR and row[c] != CLEAR:
+				row[o] = row[c]
+		s[y] = row
+	_drop_cols_rows(s, 0, y1, cols, cx)
+
+
+def _drop_cols_rows(s, y0: int, y1: int, cols: list[int], cx: int) -> None:
+	nl = len([c for c in cols if c < cx])
+	nr = len(cols) - nl
+	for y in range(max(y0, 0), min(y1, M.FW)):
+		row = s[y]
+		left = [row[x] for x in range(cx) if x not in cols]
+		right = [row[x] for x in range(cx, M.FW) if x not in cols]
+		s[y] = [CLEAR] * nl + left + right + [CLEAR] * nr
+
+
+def _chin(s, y: int) -> None:
+	"""The jaw tapers: the face row's outer pixel on each side becomes what is
+	beside it (cape, hair), its neighbour the face shade."""
+	xs = [x for x in range(20, 44) if s[y][x] in SKIN_ALL]
+	if len(xs) < 6:
+		return
+	a, b = xs[0], xs[-1]
+	s[y][a] = s[y][a - 1]
+	s[y][b] = s[y][b + 1]
+	s[y][a + 1] = M.S_SKIN + 3
+	s[y][b - 1] = M.S_SKIN + 3
+
+
+def _seams(cols: list[int], cx: int) -> set[int]:
+	"""Columns (after the drop) where pixels that weren't neighbours now meet."""
+	out = set()
+	for c in cols:
+		out.update((c, c + 1) if c < cx else (c - 1, c))
+	return out
+
+
+def _reoutline(s, y1: int, seams: set[int], under=None) -> None:
+	"""A dropped column can take an edge's outline with it: a coloured pixel at
+	a seam that now meets the background becomes outline. The background is
+	clear in `s` and (for a worn item) clear in `under`, the body below it."""
+	add = []
+	for y in range(0, min(y1 + 1, M.FW)):
+		# The rows where the narrowed head meets the neck shift against each
+		# other: check every column there.
+		for x in (range(M.FW) if y >= y1 - 1 else seams):
+			if s[y][x] in (CLEAR, OUT):
+				continue
+			for ax, ay in NEIGH:
+				nx, ny = x + ax, y + ay
+				if 0 <= nx < M.FW and 0 <= ny < M.FW and s[ny][nx] == CLEAR 						and (under is None or under[ny][nx] == CLEAR):
+					add.append((x, y))
+					break
+	for x, y in add:
+		s[y][x] = OUT
+
+
+def girl_head(frames_slots, offsets, body: bool = True, under=None) -> list[list[list[int]]]:
+	"""Her narrower head on any girl layer (body map / hairstyle / worn item),
+	frame by frame: HEAD_DROP above the neck, seams outlined again; on body
+	maps the chin tapers and the lashes go on. `under` (worn items): the
+	narrowed body solid under every hairstyle, per frame."""
+	out = []
+	for f in range(M.FRAMES):
+		s = [row[:] for row in frames_slots[f]]
+		facing = M.FACING_OF[f]
+		dy = offsets[f]
+		neck = NECK_ROW[facing] + dy
+		_drop_cols_merge(s, neck, HEAD_DROP[facing], HEAD_CX[facing])
+		_reoutline(s, neck, _seams(HEAD_DROP[facing], HEAD_CX[facing]), under[f] if under else None)
+		if body:
+			if facing == "down":
+				_chin(s, CHIN_TAPER_ROW + dy)
+			_lashes(s, f, dy)
+		out.append(s)
+	return out
 
 
 def _erode_rows(s, y0: int, y1: int, k: int, minrun: int = 6) -> None:
@@ -94,13 +196,16 @@ def _erode_rows(s, y0: int, y1: int, k: int, minrun: int = 6) -> None:
 
 
 def _girl_eyes(s, f: int, dy: int) -> None:
-	"""Eyelash flicks at the eyes' outer corners; the eyes stay the boy's."""
-	eye = any(s[y][x] in (M.S_IRIS, M.S_EYE_WHITE) for y in range(M.FW) for x in range(M.FW))
-	# Lipstick: the same mouth as the boy's, in a rosy red (a fixed colour,
-	# so it reads on every skin tone). Only where the boy has his mouth.
+	"""Lipstick: the same mouth as the boy's, in a rosy pink (a fixed colour,
+	so it reads on every skin tone). Only where the boy has his mouth."""
 	for x, y in MOUTH[M.FACING_OF[f]]:
 		if s[y + dy][x] == M.S_SKIN + 4:
 			s[y + dy][x] = LIPSTICK
+
+
+def _lashes(s, f: int, dy: int) -> None:
+	"""Eyelash flicks at the eyes' outer corners; the eyes stay the boy's."""
+	eye = any(s[y][x] in (M.S_IRIS, M.S_EYE_WHITE) for y in range(M.FW) for x in range(M.FW))
 	if eye or f in LASH_OVERRIDES:
 		for x, y in LASH_OVERRIDES.get(f, [(lx, ly + dy) for lx, ly in LASHES[M.FACING_OF[f]]]):
 			s[y][x] = OUT

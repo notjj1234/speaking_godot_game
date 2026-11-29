@@ -33,6 +33,7 @@ func enter() -> void:
 	
 	enemy.update_animation(anim_name)
 	enemy.animation_player.animation_finished.connect(_on_animation_finished)
+	Sfx.play_combat(StringName("enemy_%s_die" % enemy.sound_kind()), enemy.is_boss())
 	# No "0/3" bar hanging over the death animation.
 	if enemy.health_bar:
 		enemy.health_bar.hide_bar()

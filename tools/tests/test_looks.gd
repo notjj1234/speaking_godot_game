@@ -254,10 +254,12 @@ func _test_styles_keep_face() -> void:
 
 
 ## 1 where any hairstyle leaves the body clear.
-func _background() -> PackedByteArray:
+func _background(girl: bool = false) -> PackedByteArray:
 	var maps := []
 	for id in LookCatalog.ids("style"):
-		maps.append(_img(LookCatalog.get_option("style", id).parts.resource_path))
+		var o := LookCatalog.get_option("style", id)
+		var tex: Texture2D = o.parts_girl if girl and o.parts_girl else o.parts
+		maps.append(_img(tex.resource_path))
 	var w: int = maps[0].get_width()
 	var h: int = maps[0].get_height()
 	var bg := PackedByteArray()
@@ -277,6 +279,7 @@ func _test_overlays() -> void:
 	var allowed := _allowed_colors()
 	var pal := LookCatalog.palette_image(LookCatalog.defaults())
 	var bg := _background()
+	var gbg := _background(true)
 	for cat in ["hat", "face", "neck", "back"]:
 		for id in LookCatalog.ids(cat):
 			var o := LookCatalog.get_option(cat, id)
@@ -299,6 +302,19 @@ func _test_overlays() -> void:
 			_check("%s %s: drawn in every frame it shows in" % [cat, id], empty_ok)
 			var bad := _audit(img, pal, allowed, visible_frames, {}, bg)
 			_check("%s %s: outlined and on-palette" % [cat, id], bad == "", bad)
+			# Her narrower head has its own version of everything worn on it.
+			_check("%s %s: has a girl version" % [cat, id], o.overlay_girl != null)
+			if o.overlay_girl == null:
+				continue
+			var gimg := _img(o.overlay_girl.resource_path)
+			var gbad := _audit(gimg, pal, allowed, visible_frames, {}, gbg)
+			_check("%s %s (girl): outlined and on-palette" % [cat, id], gbad == "", gbad)
+			var lost := []
+			for f in [0, 3, 6]:
+				# Narrowing may join two parts (a strap meets a rim), never split one.
+				if _pieces(gimg, _frame_rect(f)) > _pieces(img, _frame_rect(f)):
+					lost.append(f)
+			_check("%s %s (girl): nothing splits apart" % [cat, id], lost.is_empty(), "frames %s" % str(lost))
 
 
 const PROTECTED_SLOTS := [8, 9, 10, 16, 17, 18, 19, 23, 24, 25, 26, 27, 28, 31, 32, 33, 11, 12, 13, 14, 15]
@@ -340,49 +356,81 @@ func _test_body_and_bottoms() -> void:
 		if girl_n >= boy_n * 0.92:
 			slim = false
 	_check("body: the girl is slimmer in every frame", slim)
-	# Her eyes are the boy's eyes (iris / eye white identical in every frame),
-	# with small lash flicks facing down and sideways, none facing up.
+	# Her eyes are the boy's eyes (iris / eye white identical in every frame;
+	# facing sideways her narrower head moves them 1 px back), with small lash
+	# flicks facing down and sideways, none facing up.
 	var same_eyes := true
-	var lash := func(img: Image, f: int) -> int:
-		var r := _frame_rect(f)
-		var n := 0
-		for y in range(r.position.y + 18, r.position.y + 24):
-			for x in range(r.position.x, r.end.x):
-				var p := img.get_pixel(x, y)
-				n += 1 if p.a8 and p.r8 == 1 else 0
-		return n
 	for f in 33:
 		var r := _frame_rect(f)
-		for y in range(r.position.y, r.position.y + 30):
-			for x in range(r.position.x, r.end.x):
-				var b := mop.get_pixel(x, y)
-				var g := gmop.get_pixel(x, y)
-				var be: bool = b.a8 > 0 and b.r8 in [29, 30]
-				var ge: bool = g.a8 > 0 and g.r8 in [29, 30]
-				if be != ge or (be and b.r8 != g.r8):
-					same_eyes = false
+		var ok_any := false
+		for dx in [0, -1]:
+			var same := true
+			for y in range(r.position.y, r.position.y + 30):
+				for x in range(r.position.x + 1, r.end.x - 1):
+					var b := mop.get_pixel(x, y)
+					var g := gmop.get_pixel(x + dx, y)
+					var be: bool = b.a8 > 0 and b.r8 in [29, 30]
+					var ge: bool = g.a8 > 0 and g.r8 in [29, 30]
+					if be != ge or (be and b.r8 != g.r8):
+						same = false
+			ok_any = ok_any or same
+		if not ok_any:
+			same_eyes = false
 	_check("body: the girl's eyes are the boy's eyes", same_eyes)
-	# Her mouth and chin are the boy's too; only the mouth is lipstick red
-	# (fixed slot 56 = look_overlays FIXED pink, mid) where he has blush.
+	# Her mouth is the boy's mouth in lipstick (fixed slot 56 = look_overlays
+	# FIXED pink, mid), at the same pixels.
 	for f in [0, 6, 9, 17]:
 		var r := _frame_rect(f)
-		var extra := 0
+		var moved := 0
 		var lips := 0
 		for y in range(r.position.y + 23, r.position.y + 28):
 			for x in range(r.position.x, r.end.x):
-				var b := mop.get_pixel(x, y)
 				var g := gmop.get_pixel(x, y)
-				if (b.a8 == 0 and g.a8 == 0) or (b.a8 == g.a8 and b.r8 == g.r8):
-					continue
-				if b.r8 == 15 and g.r8 == 56:
+				if g.a8 and g.r8 == 56:
 					lips += 1
-				else:
-					extra += 1
-		_check("body: frame %d face and mouth match the boy's" % f, extra == 0, "%d pixels differ" % extra)
-		_check("body: frame %d lipstick" % f, lips > 0)
-	_check("body: lash flicks facing down", lash.call(gmop, 0) > lash.call(mop, 0))
-	_check("body: lash flicks facing sideways", lash.call(gmop, 6) > lash.call(mop, 6))
-	_check("body: no lashes facing up", lash.call(gmop, 3) == lash.call(mop, 3))
+					# Side view: her face sits 1 px back (look_body.HEAD_DROP).
+					var b := mop.get_pixel(x, y)
+					var b1 := mop.get_pixel(x + 1, y)
+					if not (b.a8 and b.r8 == 15) and not (b1.a8 and b1.r8 == 15):
+						moved += 1
+		_check("body: frame %d lipstick on the boy's mouth pixels" % f, lips > 0 and moved == 0, "%d lips, %d moved" % [lips, moved])
+	# A narrower, softer head: her face and hair dome are 2 px narrower than
+	# his (look_body.girl_head), and her jaw tapers to a small chin.
+	var face_w := func(img: Image, f: int, row: int) -> int:
+		var r := _frame_rect(f)
+		var n := 0
+		for x in range(r.position.x, r.end.x):
+			var p := img.get_pixel(x, r.position.y + row)
+			n += 1 if p.a8 and p.r8 in [11, 12, 13, 14, 15, 56] else 0
+		return n
+	var hair_w := func(img: Image, f: int, row: int) -> int:
+		var r := _frame_rect(f)
+		var n := 0
+		for x in range(r.position.x, r.end.x):
+			var p := img.get_pixel(x, r.position.y + row)
+			n += 1 if p.a8 and p.r8 >= 2 and p.r8 <= 7 else 0
+		return n
+	for row in [24, 25]:
+		_check("head: face row %d is 2 px narrower" % row, face_w.call(gmop, 0, row) == face_w.call(mop, 0, row) - 2,
+			"girl %d boy %d" % [face_w.call(gmop, 0, row), face_w.call(mop, 0, row)])
+	_check("head: the jaw tapers (row 26 narrower than row 25)", face_w.call(gmop, 0, 26) < face_w.call(gmop, 0, 25)
+		and face_w.call(gmop, 0, 26) < face_w.call(mop, 0, 26), "girl %d boy %d" % [face_w.call(gmop, 0, 26), face_w.call(mop, 0, 26)])
+	for f in [0, 3, 6]:
+		_check("head: frame %d hair dome is 2 px narrower" % f, hair_w.call(gmop, f, 16) == hair_w.call(mop, f, 16) - 2,
+			"girl %d boy %d" % [hair_w.call(gmop, f, 16), hair_w.call(mop, f, 16)])
+	_check("head: side face is narrower", face_w.call(gmop, 6, 24) < face_w.call(mop, 6, 24),
+		"girl %d boy %d" % [face_w.call(gmop, 6, 24), face_w.call(mop, 6, 24)])
+	# (look_body.LASHES, drawn after her head narrows: at the eyes' outer corners.)
+	var px_slot := func(img: Image, f: int, x: int, y: int) -> int:
+		var r := _frame_rect(f)
+		var p := img.get_pixel(r.position.x + x, r.position.y + y)
+		return p.r8 if p.a8 else -1
+	_check("body: lash flicks facing down", px_slot.call(gmop, 0, 27, 21) == 1 and px_slot.call(gmop, 0, 26, 20) == 1
+		and px_slot.call(gmop, 0, 36, 21) == 1 and px_slot.call(gmop, 0, 37, 20) == 1
+		and px_slot.call(mop, 0, 26, 20) != 1)
+	_check("body: lash flick facing sideways", px_slot.call(gmop, 6, 34, 21) == 1 and px_slot.call(mop, 6, 34, 21) != 1)
+	_check("body: lash flicks with shut eyes (stun)", px_slot.call(gmop, 30, 26, 21) == 1 and px_slot.call(gmop, 30, 37, 21) == 1)
+	_check("body: no lashes facing up", px_slot.call(gmop, 3, 26, 20) != 1 and px_slot.call(gmop, 3, 37, 20) != 1)
 	var gbg := PackedByteArray()
 	gbg.resize(gmop.get_width() * gmop.get_height())
 	for y in gmop.get_height():
@@ -594,6 +642,32 @@ func _test_floating() -> void:
 				if _floating_px(img, null, _frame_rect(f)) > mop_loose[f]:
 					bad.append(f)
 			_check("floating: style %s on the %s has no loose bits" % [id, body], bad.is_empty(), "frames %s" % str(bad))
+
+
+## Number of pieces of `img` in rect r (8-connected: a diagonal step reads
+## as one line in pixel art).
+func _pieces(img: Image, r: Rect2i) -> int:
+	var w := r.size.x
+	var seen := PackedByteArray()
+	seen.resize(w * r.size.y)
+	var n := 0
+	for y in r.size.y:
+		for x in w:
+			if seen[y * w + x] or img.get_pixel(r.position.x + x, r.position.y + y).a8 == 0:
+				continue
+			n += 1
+			var stack := [Vector2i(x, y)]
+			seen[y * w + x] = 1
+			while not stack.is_empty():
+				var p: Vector2i = stack.pop_back()
+				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+						Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+					var q: Vector2i = p + d
+					if q.x >= 0 and q.y >= 0 and q.x < w and q.y < r.size.y and not seen[q.y * w + q.x] \
+							and img.get_pixel(r.position.x + q.x, r.position.y + q.y).a8 > 0:
+						seen[q.y * w + q.x] = 1
+						stack.append(q)
+	return n
 
 
 ## Pixels of `img` in rect r not 4-connected to the body (or, with no body,

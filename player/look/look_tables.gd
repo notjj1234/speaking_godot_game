@@ -37,3 +37,5 @@ const BASE_PALETTE: Array[Color] = [Color(0, 0, 0, 0), Color8(21, 9, 24), Color8
 const GIRL_DROP := {"down": [23, 27, 37, 41], "up": [23, 27, 37, 41], "side": [27, 39]}
 const GIRL_CX := {"down": 32, "up": 32, "side": 33}
 const FACING_OF := {0: "down", 1: "down", 2: "down", 3: "up", 4: "up", 5: "up", 6: "side", 7: "side", 8: "side", 9: "down", 10: "down", 11: "down", 12: "down", 13: "up", 14: "up", 15: "up", 16: "up", 17: "side", 18: "side", 19: "side", 20: "side", 21: "down", 22: "down", 23: "down", 24: "up", 25: "up", 26: "up", 27: "side", 28: "side", 29: "side", 30: "down", 31: "up", 32: "side"}
+## Her narrower head (look_body.girl_head): columns taken out above the neck.
+const HEAD_DROP := {"down": [27, 36], "up": [27, 36], "side": [28, 33]}

@@ -96,12 +96,29 @@ func anim_direction() -> String:
 	else:
 		return "side"
 
+## The hero shouts on about this share of her swings (the voice also has its
+## own cooldown in Sfx), so it punctuates a fight without tiring.
+const ATTACK_VOICE_CHANCE := 0.6
+## A horde death: her cry plays, then the camp after this long.
+const DEFEAT_CRY_SEC := 0.8
+
+## Tests replace the defeat (normally GameOver.show_defeat) to time it.
+var on_defeat: Callable = Callable()
+var _defeat_token := 0
+
+
+func attack_voice() -> void:
+	if randf() < ATTACK_VOICE_CHANCE:
+		Sfx.play_voice("attack")
+
+
 func _take_damage(hurt_box: HurtBox) -> void:
 	if invulnerable:
 		return
 	update_hp(-hurt_box.damage)
 
 	if hp > 0:
+		Sfx.play_voice("hurt")
 		player_damaged.emit(hurt_box)
 		return
 
@@ -123,10 +140,22 @@ func _take_damage(hurt_box: HurtBox) -> void:
 		var tracker := get_node_or_null("/root/ProgressTracker")
 		if tracker and tracker.has_method("record_horde_death"):
 			tracker.record_horde_death(stage)
+		# Her death cry first; the camp a beat later (only if still in this run).
+		Sfx.play_voice("death")
+		_defeat_token += 1
+		var token := _defeat_token
+		await get_tree().create_timer(DEFEAT_CRY_SEC, true, false, true).timeout
+		if token != _defeat_token or not is_inside_tree() or get_tree().current_scene != scene:
+			return
+		if on_defeat.is_valid():
+			on_defeat.call()
+			return
 		var game_over := get_node_or_null("/root/GameOver")
 		if game_over and game_over.has_method("show_defeat"):
 			game_over.show_defeat()
 	else:
+		# Practice: no death here, so a hurt cry (the HP refills).
+		Sfx.play_voice("hurt")
 		player_damaged.emit(hurt_box)
 		update_hp(99)
 		# Non-horde levels are practice: the full heal is a design rule, so

@@ -35,10 +35,11 @@ func enter() -> void:
 		attack_anim.get_parent().modulate = weapon.trail_color
 		_place_hurt_box(dir, weapon)
 	animation_player.animation_finished.connect(end_attack)
-	
-	audio.stream = attack_sound
-	audio.pitch_scale = randf_range(0.9, 1.1)
-	audio.play()
+
+	# The weapon's own swing (the staff: its cast) and, on some swings, a shout.
+	hurt_box.weapon_id = weapon.id
+	Sfx.play_combat(StringName("weapon_%s_swing" % weapon.id))
+	player.attack_voice()
 	
 	attacking = true
 	
@@ -75,6 +76,7 @@ func _cast_bolt(weapon: WeaponData) -> void:
 	var from := player.weapon_rig.tip_global_position()
 	var dir := _aim_direction(from, player.cardinal_direction, weapon.projectile_range)
 	var bolt := PlayerBolt.new()
+	bolt.weapon_id = weapon.id
 	bolt.setup_bolt(dir, weapon.projectile_speed, PlayerManager.roll_attack_damage(),
 		PlayerManager.last_attack_was_crit, weapon.projectile_range / weapon.projectile_speed, weapon.trail_color)
 	level.add_child(bolt)
