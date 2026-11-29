@@ -38,7 +38,9 @@ func enter() -> void:
 	pass
 
 func exit() -> void:
-	enemy.invulnerable = false
+	# A boss phase / split-spawn grace may still be running: it ends that itself.
+	if not enemy.in_grace():
+		enemy.invulnerable = false
 	if enemy.animation_player.animation_finished.is_connected(_on_animation_finished):
 		enemy.animation_player.animation_finished.disconnect(_on_animation_finished)
 	pass
