@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="LookOption" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="LookOption" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://player/look/look_option.gd" id="1"]
 [ext_resource type="Texture2D" path="res://player/Sprites/look/face_rosy.png" id="2"]
 [ext_resource type="Texture2D" path="res://player/Sprites/look/icon_face_rosy.png" id="3"]
+[ext_resource type="Texture2D" path="res://player/Sprites/look/face_rosy_girl.png" id="4"]
 
 [resource]
 script = ExtResource("1")
@@ -12,3 +13,4 @@ category = "face"
 gender = "girl"
 overlay = ExtResource("2")
 icon = ExtResource("3")
+overlay_girl = ExtResource("4")

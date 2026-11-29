@@ -479,6 +479,8 @@ def tables_gd(ids: dict[str, list[str]], outfits: list[str], base_palette: list[
 	lines.append("const GIRL_DROP := {%s}" % ", ".join('"%s": %s' % (k, v) for k, v in look_body.GIRL_DROP.items()))
 	lines.append("const GIRL_CX := {%s}" % ", ".join('"%s": %d' % (k, v) for k, v in look_body.GIRL_CX.items()))
 	lines.append("const FACING_OF := {%s}" % ", ".join('%d: "%s"' % (f, FACING_OF[f]) for f in range(FRAMES)))
+	lines.append("## Her narrower head (look_body.girl_head): columns taken out above the neck.")
+	lines.append("const HEAD_DROP := {%s}" % ", ".join('"%s": %s' % (k, v) for k, v in look_body.HEAD_DROP.items()))
 	return "\n".join(lines) + "\n"
 
 
@@ -635,10 +637,23 @@ def style_maps(frames, mop) -> dict[str, list]:
 	for sid, _name, ops in look_shapes.STYLES:
 		maps[sid] = look_shapes.build_style(mop, offsets, ops)
 	girl = look_body.girl_body(mop, offsets)
-	maps["mop" + GIRL] = girl
+	pre = {"mop" + GIRL: girl}
 	for sid, _name, ops in look_shapes.STYLES:
-		maps[sid + GIRL] = look_shapes.build_style(girl, offsets, ops)
+		pre[sid + GIRL] = look_shapes.build_style(girl, offsets, ops)
+	# Styles are drawn at the boy's coordinates on her body, then her whole
+	# head narrows (look_body.girl_head) with the hair on it.
+	GIRL_PRE_HEAD.clear()
+	GIRL_PRE_HEAD.update(pre)
+	for k, v in pre.items():
+		maps[k] = look_body.girl_head(v, offsets)
 	return maps
+
+
+# The girl's maps before girl_head (style_maps fills it): worn items are drawn
+# against these (as before), and their girl versions narrowed the same way.
+GIRL_PRE_HEAD: dict[str, list] = {}
+# Worn items that sit on her head get a narrowed girl version.
+HEAD_CATS = ("hat", "face", "neck", "back")
 
 
 def boy_maps(maps: dict[str, list]) -> dict[str, list]:
@@ -690,10 +705,17 @@ def overlay_maps(frames, mop, maps=None) -> dict[str, dict[str, tuple[str, list]
 	import look_overlays
 	import look_body
 	offsets = head_offsets(frames)
-	body = common_body(maps if maps else style_maps(frames, mop))
+	maps = maps if maps else style_maps(frames, mop)
+	body = common_body({**boy_maps(maps), **GIRL_PRE_HEAD} if GIRL_PRE_HEAD else maps)
+	gbody = common_body({k: v for k, v in maps.items() if k.endswith(GIRL)})
 	out = {}
 	for cat, items in look_overlays.OVERLAY_CATEGORIES.items():
-		out[cat] = {iid: (name, look_overlays.build_overlay(draw, body, offsets)) for iid, name, draw in items}
+		out[cat] = {}
+		for iid, name, draw in items:
+			slots = look_overlays.build_overlay(draw, body, offsets)
+			out[cat][iid] = (name, slots)
+			if cat in HEAD_CATS:
+				out[cat][iid + GIRL] = (name, look_body.girl_head(slots, offsets, body=False, under=gbody))
 	girl = (maps or {}).get("mop" + GIRL) or look_body.girl_body(mop, offsets)
 	out["bottom"] = {}
 	for bid, name, make in look_body.BOTTOMS:

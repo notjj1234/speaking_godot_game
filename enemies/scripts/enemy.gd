@@ -635,6 +635,9 @@ func _take_damage(hurt_box: HurtBox) -> void:
 	var crit := hurt_box.was_crit
 	if practice_dummy:
 		DamageNumber.spawn(global_position + Vector2(randf_range(-8.0, 8.0), -22.0), dealt, crit, get_parent())
+		if hurt_box.weapon_id != "":
+			Sfx.play_combat(StringName("weapon_%s_hit" % hurt_box.weapon_id))
+		Sfx.play_combat(StringName("enemy_%s_hit" % sound_kind()))
 		enemy_damaged.emit(hurt_box)
 		# Stay hittable so every swing can show a crit. The flinch still plays.
 		invulnerable = false
@@ -645,7 +648,12 @@ func _take_damage(hurt_box: HurtBox) -> void:
 	DamageNumber.spawn(global_position + Vector2(randf_range(-8.0, 8.0), -22.0), dealt, crit, get_parent())
 	if health_bar:
 		health_bar.update_bar(hp)
+	# The weapon's impact, then this kind's yelp: both before a killing blow
+	# starts the speech challenge (combat sounds stay quiet while it listens).
+	if hurt_box.weapon_id != "":
+		Sfx.play_combat(StringName("weapon_%s_hit" % hurt_box.weapon_id))
 	if hp > 0:
+		Sfx.play_combat(StringName("enemy_%s_hit" % sound_kind()), is_boss())
 		enemy_damaged.emit(hurt_box)
 	else:
 		print("Enemy defeated. Initiating speech challenge...")
@@ -1036,6 +1044,13 @@ func _horde_challenge_stage(word_tracker: Node) -> int:
 	if stage_val == null:
 		return 0
 	return maxi(int(stage_val), 0)
+
+
+## Which enemy sounds this one makes (CombatBank enemy_<kind>_*); bosses and
+## split children use their kind's. Unknown: the slime's.
+func sound_kind() -> String:
+	var kind := _progress_kill_kind()
+	return kind if kind in ["slime", "goblin", "beetle", "orc", "skeleton", "bandit"] else "slime"
 
 
 func _progress_kill_kind() -> String:

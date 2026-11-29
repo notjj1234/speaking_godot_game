@@ -42,6 +42,26 @@ func _res(id: String) -> NPCResource:
 	return load("res://npc/00_npcs/camp_%s.tres" % id) as NPCResource
 
 
+## The neutral portrait (frame 0) is the sheet's frame 0 head and shoulders
+## (crop 16,3 - 48,46) at 3x, placed at (2, 17) on the card (make_npcs.py):
+## pixels that differ where the sheet is solid.
+func _portrait_mismatch(r: NPCResource) -> int:
+	if r.sprite == null or r.portrait == null:
+		return -1
+	var sheet: Image = r.sprite.get_image()
+	var card: Image = r.portrait.get_image()
+	var bad := 0
+	for y in range(3, 46):
+		for x in range(16, 48):
+			var s: Color = sheet.get_pixel(x, y)
+			if s.a8 < 255:
+				continue
+			var p: Color = card.get_pixel(2 + (x - 16) * 3 + 1, 17 + (y - 3) * 3 + 1)
+			if p.to_rgba32() != s.to_rgba32():
+				bad += 1
+	return bad
+
+
 func _test_resources() -> void:
 	for id in IDS:
 		var r := _res(id)
@@ -59,6 +79,8 @@ func _test_resources() -> void:
 			for ch in line:
 				ascii = ascii and ch.unicode_at(0) < 128
 			_check("%s: line is ASCII" % id, ascii, line)
+		_check("%s: portrait shows the same girl as the sheet" % id, _portrait_mismatch(r) == 0,
+			"%d pixels differ" % _portrait_mismatch(r))
 	var tailor := _res("tailor")
 	_check("tailor: uses a camp conversation", tailor != null and tailor.conversation_id == "tailor")
 	_check("tailor: the conversation exists", not CampLines.npc("tailor").is_empty())

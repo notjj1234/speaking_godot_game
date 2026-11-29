@@ -17,6 +17,7 @@ from pathlib import Path
 from PIL import Image
 
 import make_looks as M
+import look_body
 import look_data
 
 OUT_SHEETS = M.ROOT / "npc/sprites/hero_style"
@@ -43,7 +44,8 @@ def _expression(slots0, kind: str):
 					s[y][x] = M.S_SKIN + 2  # the lower lid goes: a closed eye is one line
 	elif kind == "smile":
 		for x, y in SMILE:
-			s[y][x] = M.S_OUTLINE
+			if s[y][x] != look_body.LIPSTICK:  # her lips stay pink, the corners lift
+				s[y][x] = M.S_OUTLINE
 	return s
 
 
@@ -71,12 +73,18 @@ def portrait(look: dict, maps, ovs, bg: tuple[int, int, int]) -> Image.Image:
 	pal = M.palette_for(look)
 	for i, h in enumerate(M.FIXED_COLORS):
 		pal[M.S_FIXED + i] = h
-	body = maps.get(look.get("style", "mop"), maps["mop"])
+	# The same layers as the sheet (M.render_look): her own body and head.
+	girl = look.get("body") == "girl"
+	sid = look.get("style", "mop")
+	body = maps.get(sid + M.GIRL) if girl and (sid + M.GIRL) in maps else maps.get(sid, maps["mop"])
 	layers = []
 	for cat in M.OVERLAY_ORDER:
 		iid = look.get(cat, "none")
-		if iid in ovs.get(cat, {}):
-			layers.append((cat, ovs[cat][iid][1]))
+		items = ovs.get(cat, {})
+		if girl and (iid + M.GIRL) in items:
+			layers.append((cat, items[iid + M.GIRL][1]))
+		elif iid in items:
+			layers.append((cat, items[iid][1]))
 	sheet = Image.new("RGBA", (CARD_W * 4, CARD_H), (0, 0, 0, 0))
 	for i, kind in enumerate(("neutral", "talk", "blink", "smile")):
 		face = [_expression(body[0], kind) if f == 0 else body[f] for f in range(M.FRAMES)]
