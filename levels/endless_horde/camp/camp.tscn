@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://levels/endless_horde/camp/camp.gd" id="1_camp"]
 [ext_resource type="PackedScene" uid="uid://f0b40yoyusyg" path="res://tile_maps/grass_background.tscn" id="2_bg"]
@@ -13,6 +13,12 @@
 [ext_resource type="Resource" path="res://npc/00_npcs/camp_smith.tres" id="11_smith"]
 [ext_resource type="Resource" path="res://npc/00_npcs/camp_trainer.tres" id="12_trainer"]
 [ext_resource type="Resource" path="res://npc/00_npcs/camp_cook.tres" id="13_cook"]
+[ext_resource type="PackedScene" path="res://levels/endless_horde/camp/camp_mirror.tscn" id="20_mirror"]
+[ext_resource type="PackedScene" path="res://npc/npc_hero_style.tscn" id="21_hero_npc"]
+[ext_resource type="Resource" path="res://npc/00_npcs/camp_tailor.tres" id="22_tailor"]
+[ext_resource type="Resource" path="res://npc/00_npcs/camp_collector.tres" id="23_collector"]
+[ext_resource type="Resource" path="res://npc/00_npcs/camp_scout.tres" id="24_scout"]
+[ext_resource type="Resource" path="res://npc/00_npcs/camp_bard.tres" id="25_bard"]
 
 [node name="Camp" type="Node2D"]
 y_sort_enabled = true
@@ -29,6 +35,9 @@ position = Vector2(304, 224)
 
 [node name="CampFire" parent="." instance=ExtResource("7_fire")]
 position = Vector2(304, 176)
+
+[node name="Mirror" parent="." instance=ExtResource("20_mirror")]
+position = Vector2(372, 140)
 
 [node name="CampConversation" type="Node" parent="."]
 script = ExtResource("8_conv")
@@ -50,6 +59,28 @@ position = Vector2(304, 304)
 npc_resource = ExtResource("13_cook")
 
 [node name="NpcWanderBehavior" parent="Cook" instance=ExtResource("10_wander")]
+
+[node name="Tailor" parent="." instance=ExtResource("21_hero_npc")]
+position = Vector2(446, 132)
+npc_resource = ExtResource("22_tailor")
+
+[node name="Collector" parent="." instance=ExtResource("21_hero_npc")]
+position = Vector2(184, 296)
+npc_resource = ExtResource("23_collector")
+
+[node name="NpcWanderBehavior" parent="Collector" instance=ExtResource("10_wander")]
+
+[node name="Scout" parent="." instance=ExtResource("21_hero_npc")]
+position = Vector2(432, 300)
+npc_resource = ExtResource("24_scout")
+
+[node name="NpcWanderBehavior" parent="Scout" instance=ExtResource("10_wander")]
+
+[node name="Bard" parent="." instance=ExtResource("21_hero_npc")]
+position = Vector2(232, 150)
+npc_resource = ExtResource("25_bard")
+
+[node name="NpcWanderBehavior" parent="Bard" instance=ExtResource("10_wander")]
 
 [node name="TouchControls" parent="." instance=ExtResource("5_touch")]
 

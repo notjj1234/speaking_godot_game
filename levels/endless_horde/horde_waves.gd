@@ -58,6 +58,10 @@ var _start_pad: Node2D
 var _pad_pointer: GuidePointer
 var _pad_restore: Array[Dictionary] = []
 var _idle_accum := 0.0
+const BONUS_CHEST := preload("res://interactables/treasure_chest/treasure_chest.tscn")
+const GEM_ITEM := preload("res://items/gem.tres")
+const BONUS_STICKER_CHANCE := 0.25
+var _bonus_chest: TreasureChest
 var _arena: HordeArena
 var _arena_index := -1
 ## Everything below reads the arena ground through _grass; _apply_arena re-points it.
@@ -378,7 +382,30 @@ func _on_stage_cleared() -> void:
 		print("✅ Boss stage ", _stage, " cleared, resting at the camp")
 	if tracker and tracker.has_method("request_flush"):
 		tracker.request_flush()
+	spawn_bonus_chest(_stage)
 	_clear_pause = HordeCurve.BOSS_CLEAR_PAUSE if _boss_exit else STAGE_CLEAR_PAUSE
+
+
+## Every 5th stage clear: a transient chest of gems (sometimes a rare sticker)
+## next to the player. One at a time; it goes when the level does. Returns it.
+func spawn_bonus_chest(stage: int) -> TreasureChest:
+	if not HordeCurve.is_bonus_chest_stage(stage):
+		return null
+	if is_instance_valid(_bonus_chest):
+		_bonus_chest.queue_free()
+	var chest := BONUS_CHEST.instantiate() as TreasureChest
+	chest.name = "BonusChest"
+	chest.persistent = false
+	chest.item_data = GEM_ITEM
+	chest.quantity = HordeCurve.bonus_chest_gems(stage)
+	if randf() < BONUS_STICKER_CHANCE:
+		chest.sticker_id = StickerCatalog.random_locked()
+	add_child(chest)
+	chest.global_position = _open_position(_player_position() + Vector2(36, 0))
+	chest.reset_physics_interpolation()
+	_bonus_chest = chest
+	print("✅ Horde: bonus chest on stage %d (%d gems)" % [stage, chest.quantity])
+	return chest
 
 
 func _go_to_camp() -> void:

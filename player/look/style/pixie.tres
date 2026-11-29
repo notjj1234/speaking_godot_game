@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="LookOption" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_option.gd" id="1"]
+[ext_resource type="Texture2D" path="res://player/Sprites/look/parts_pixie.png" id="2"]
+[ext_resource type="Texture2D" path="res://player/Sprites/look/icon_style_pixie.png" id="3"]
+[ext_resource type="Texture2D" path="res://player/Sprites/look/parts_pixie_girl.png" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = "pixie"
+display_name = "Pixie"
+category = "style"
+parts = ExtResource("2")
+icon = ExtResource("3")
+parts_girl = ExtResource("4")

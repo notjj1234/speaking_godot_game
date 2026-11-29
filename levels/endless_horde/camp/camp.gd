@@ -12,6 +12,9 @@ const TITLE_PATH := "res://levels/title_screen/title_screen.tscn"
 var _navigating := false
 ## Gems granted on arrival for a beaten boss; 0 means this visit is a death's.
 var victory_gems: int = 0
+const BOSS_CHEST := preload("res://interactables/treasure_chest/treasure_chest.tscn")
+## Beside the fire, in front of where the hero arrives.
+const BOSS_CHEST_POS := Vector2(344, 228)
 ## Guided Training's camp tour (TrainingState.tour_mode); null on normal visits.
 var tour_coach: TrainingCoach
 var tour_banner: CoachBanner
@@ -26,9 +29,9 @@ func _ready() -> void:
 	_prepare_ground()
 	super()
 	PlayerManager.revive_for_horde()
-	_claim_boss_reward()
+	_place_boss_chest()
 	PlayerManager.convert_gems_to_points()
-	# One save persists the claimed (zeroed) reward and the points together.
+	# The boss reward stays pending (saved) until its chest is opened.
 	SaveManager.save_game()
 	conversation.action_chosen.connect(_on_fire_action)
 	if TrainingState.tour_mode:
@@ -138,18 +141,38 @@ func is_victory() -> bool:
 	return victory_gems > 0
 
 
-func _claim_boss_reward() -> void:
+## After a boss: a big gold chest holds the reward (gems + a rare sticker).
+## The reward stays pending in ProgressTracker until it is opened, so leaving
+## the camp (or reloading) keeps the chest for the next visit.
+func _place_boss_chest() -> void:
 	var tracker := get_node_or_null("/root/ProgressTracker")
-	if tracker == null or not tracker.has_method("claim_boss_reward"):
+	if tracker == null or not tracker.has_method("boss_reward_pending"):
 		return
-	var stage := int(tracker.claim_boss_reward())
+	var stage := int(tracker.boss_reward_pending())
 	if stage <= 0:
 		return
 	victory_gems = HordeCurve.boss_reward_gems(stage)
-	PlayerManager.bonfire_points += victory_gems
+	var chest := BOSS_CHEST.instantiate() as TreasureChest
+	chest.name = "BossChest"
+	chest.persistent = false
+	chest.big = true
+	chest.gems = victory_gems
+	chest.sticker_id = StickerCatalog.random_locked()
+	chest.position = BOSS_CHEST_POS
+	add_child(chest)
+	chest.opened.connect(_on_boss_chest_opened.bind(stage), CONNECT_ONE_SHOT)
 	Sfx.play(&"victory")
-	PlayerHud.show_notice("Boss beaten! +%d gems" % victory_gems)
-	print("✅ Camp: boss on stage %d beaten, +%d gems" % [stage, victory_gems])
+	PlayerHud.show_notice("Boss beaten! Open the big chest")
+	print("✅ Camp: boss on stage %d beaten, chest of %d gems waiting" % [stage, victory_gems])
+
+
+func _on_boss_chest_opened(stage: int) -> void:
+	var tracker := get_node_or_null("/root/ProgressTracker")
+	if tracker and tracker.has_method("claim_boss_reward"):
+		tracker.claim_boss_reward()
+	PlayerHud.show_notice("Boss reward! +%d gems" % victory_gems)
+	SaveManager.save_game()
+	print("✅ Camp: boss chest for stage %d opened, +%d gems" % [stage, victory_gems])
 
 
 ## The camp reuses the Ashen Camp arena as its ground. Its props sort with the
@@ -179,6 +202,9 @@ func _on_fire_action(action_id: String) -> void:
 			var tracker := get_node_or_null("/root/ProgressTracker")
 			if tracker and tracker.has_method("show_journal"):
 				tracker.show_journal()
+		"look":
+			# Mira the Tailor: the same screen as the mirror.
+			LookScreen.open(self, false)
 
 
 ## Leaving the tour camp any way at all (fire, pause -> Main Menu, Load) ends

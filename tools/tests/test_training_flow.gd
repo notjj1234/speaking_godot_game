@@ -85,6 +85,22 @@ func _run() -> void:
 	LevelManager.load_new_level(TrainingState.TRAINING_PATH, "", Vector2.ZERO)
 	_check("training loaded", await _await_scene("Training", 8.0), _scene_name())
 	var scene := get_tree().current_scene
+	# A fresh save: the hero is dressed first ("Make your hero!"), then lesson 1.
+	var look_screen: LookScreen = null
+	for i in 120:
+		look_screen = get_tree().get_first_node_in_group("look_screen") as LookScreen
+		if look_screen or scene.coach:
+			break
+		await _frames(1)
+	_check("first play: the look screen comes first", look_screen != null and look_screen.first_time)
+	if look_screen:
+		look_screen.press_done()
+	_check("first play: done marks the look chosen", PlayerManager.look_chosen)
+	_check("first play: no save file is made for a brand-new player", not SaveManager.can_load())
+	for i in 60:
+		if scene.coach:
+			break
+		await _frames(1)
 	var coach: TrainingCoach = scene.coach
 	_check("lesson 1 is why", await _await_lesson(coach, &"why", 3.0), str(coach.current_id()))
 	await _frames(5)
@@ -152,7 +168,16 @@ func _run() -> void:
 	await _wait(0.3)
 	_check("gems: a target to beat", is_instance_valid(scene.current_target))
 	coach.complete()
-	_check("wave lesson", await _await_lesson(coach, &"wave", 2.0))
+	_check("chest lesson", await _await_lesson(coach, &"chest", 2.0), str(coach.current_id()))
+	await _frames(2)
+	var chest: TreasureChest = scene.chest
+	_check("chest: a chest to open", is_instance_valid(chest) and not chest.is_open and not chest.persistent)
+	_check("chest: arrow points at it", scene.point_target() == chest, str(scene.point_target()))
+	var gems_before := PlayerManager.item_count("res://items/gem.tres")
+	if is_instance_valid(chest):
+		chest.player_interact()
+	_check("chest: opening it moves on", await _await_lesson(coach, &"wave", 2.0), str(coach.current_id()))
+	_check("chest: it held gems", PlayerManager.item_count("res://items/gem.tres") == gems_before + scene.CHEST_GEMS)
 	await _wait(2.0)
 	_check("wave: enemies arrive", scene.enemy_count() > 0, str(scene.enemy_count()))
 	var before: int = scene.enemy_count()

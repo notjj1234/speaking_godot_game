@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="LookOption" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_option.gd" id="1"]
+[ext_resource type="Texture2D" path="res://player/Sprites/look/icon_bottom_pants.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "pants"
+display_name = "Pants"
+category = "bottom"
+icon = ExtResource("2")

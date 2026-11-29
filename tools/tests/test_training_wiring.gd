@@ -55,6 +55,17 @@ func _run() -> void:
 	var title: Node = await _go_title()
 	title._on_game_pressed()
 	_check("new player: Main Game → Training", await _await_scene("Training", 8.0), _scene_name())
+	# A new player dresses the hero first ("Make your hero!").
+	var look_screen: LookScreen = null
+	for i in 180:
+		look_screen = get_tree().get_first_node_in_group("look_screen") as LookScreen
+		if look_screen:
+			break
+		await get_tree().process_frame
+	_check("new player: the look screen opens first", look_screen != null)
+	if look_screen:
+		look_screen.press_done()
+		await get_tree().process_frame
 
 	PauseMenu.show_pause_menu()
 	await get_tree().process_frame

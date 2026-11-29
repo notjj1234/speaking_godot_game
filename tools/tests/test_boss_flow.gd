@@ -97,8 +97,15 @@ func _run() -> void:
 	_check("victory: no death recorded", ProgressTracker.horde_stuck_stage() == 0)
 	_check("victory: resume at 21", ProgressTracker.horde_resume_stage() == 21, str(ProgressTracker.horde_resume_stage()))
 	_check("victory: boss 20 recorded", ProgressTracker.boss_cleared_stage() == 20)
-	_check("victory: reward claimed", ProgressTracker.boss_reward_pending() == 0)
 	var camp := get_tree().current_scene
+	# The reward waits in the big chest beside the fire.
+	var boss_chest := camp.get_node_or_null("BossChest") as TreasureChest
+	_check("victory: a boss chest waits at camp", boss_chest != null)
+	_check("victory: reward pending until opened", ProgressTracker.boss_reward_pending() == 20)
+	if boss_chest:
+		boss_chest.player_interact()
+		await get_tree().process_frame
+	_check("victory: reward claimed", ProgressTracker.boss_reward_pending() == 0)
 	_check("camp knows it was a victory", camp.call("is_victory") and int(camp.get("victory_gems")) == 10,
 			str(camp.get("victory_gems")))
 	var expected := 10 + gems_before
@@ -110,6 +117,7 @@ func _run() -> void:
 	_check("reload lands in the camp", await _await_scene("Camp", 10.0), _scene_name())
 	_check("reload: no second reward", PlayerManager.bonfire_points == expected, "points %d" % PlayerManager.bonfire_points)
 	_check("reload: not a victory visit", not get_tree().current_scene.call("is_victory"))
+	_check("reload: no boss chest", get_tree().current_scene.get_node_or_null("BossChest") == null)
 
 	var conv: CampConversation = get_tree().get_first_node_in_group("camp_conversation")
 	_check("camp has a conversation", conv != null)

@@ -180,6 +180,32 @@ const NPCS := {
 			{"expect": ["warm", "so warm", "nice fire"], "reply": "The fire is warm. Rest a moment."},
 		],
 	},
+	# Mira the Tailor: "New look" opens the look screen (camp.gd action "look").
+	"tailor": {
+		"name": "Mira",
+		"greet": ["Back again? Want a new look?", "Ooh, that outfit has seen battle. New look?"],
+		"greet_first": ["Hello, hero! I'm Mira. Want a new look?"],
+		"anything_else": "Anything else, dear?",
+		"clarify": ["Say new look, and I'll fix you up."],
+		"farewell": "You look wonderful. Off you go!",
+		"bye_label": "Bye",
+		"practice_intro": "'%s'",
+		"praise_first": "",
+		"praise": "",
+		"retry": "",
+		"refuse": {"broke": "", "maxed": "", "full": ""},
+		"offers": {
+			"look": {
+				"label": "New look",
+				"say": "New look",
+				"action": true,
+				"phrases": ["new look", "look", "change", "clothes", "outfit", "hair", "dress", "style", "makeover"],
+			},
+		},
+		"small_talk": [
+			{"expect": ["pretty", "beautiful", "nice dress", "nice clothes"], "reply": "Thank you! I sewed it myself."},
+		],
+	},
 }
 
 

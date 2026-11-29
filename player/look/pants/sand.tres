@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LookOption" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sand"
+display_name = "Sand"
+category = "pants"
+colors = PackedColorArray(0.431373, 0.352941, 0.235294, 1, 0.556863, 0.462745, 0.313725, 1, 0.682353, 0.580392, 0.407843, 1)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=45 format=3 uid="uid://drgp3w18p3w2l"]
+[gd_scene load_steps=46 format=3 uid="uid://drgp3w18p3w2l"]
 
 [ext_resource type="Script" uid="uid://k5jh1el2xjrm" path="res://player/Scripts/player.gd" id="1_c5xc7"]
 [ext_resource type="Texture2D" path="res://player/Sprites/PlayerSprite03.png" id="2_enqah"]
@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" uid="uid://dtb0tphufv7r" path="res://general_nodes/hit_box/hit_box.tscn" id="13_bt1vk"]
 [ext_resource type="AudioStream" uid="uid://cj304224ri7rj" path="res://player/Audio/hit_player.wav" id="14_am60g"]
 [ext_resource type="Script" path="res://player/Scripts/player_weapon.gd" id="15_weapon"]
+[ext_resource type="Script" path="res://player/look/player_look.gd" id="16_look"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_6ntk7"]
 
@@ -619,6 +620,9 @@ position = Vector2(0, -21)
 texture = ExtResource("2_enqah")
 hframes = 16
 vframes = 3
+
+[node name="Look" type="Node2D" parent="Sprite2D"]
+script = ExtResource("16_look")
 
 [node name="WeaponRig" type="Node2D" parent="Sprite2D"]
 show_behind_parent = true

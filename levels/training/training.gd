@@ -10,12 +10,17 @@ signal knocked_down
 signal pickups_collected
 signal wave_cleared
 signal voice_done
+signal chest_opened
 
 const ARENA := preload("res://levels/endless_horde/arenas/arena_01.tscn")
 const SLIME := preload("res://enemies/slime/slime.tscn")
 const GOBLIN := preload("res://enemies/goblin/goblin.tscn")
 const PICKUP := preload("res://items/item_pickup/item_pickup.tscn")
 const GEM := preload("res://items/gem.tres")
+const CHEST := preload("res://interactables/treasure_chest/treasure_chest.tscn")
+## The Training chest: a few gems and a starter sticker (shows the unlock flow).
+const CHEST_GEMS := 3
+const CHEST_STICKER := "gift_gold"
 
 const WALLS_LAYER := 16
 const BOUNDS_INSET := 64.0
@@ -37,6 +42,7 @@ var arena: HordeArena
 var marker: Node2D
 ## The enemy the current lesson is about (a target, or the mini-boss).
 var current_target: Enemy
+var chest: TreasureChest
 
 var _grass: TileMapLayer
 var _patch_restore: Array[Dictionary] = []
@@ -69,6 +75,9 @@ func _ready() -> void:
 	coach.lessons = _build_lessons()
 	# Signals fire while the tree is paused (speech challenges), _process doesn't.
 	get_tree().process_frame.connect(_tick)
+	# First play: dress the hero before the first lesson.
+	if not PlayerManager.look_chosen:
+		await LookScreen.open(self, true).closed
 	coach.start(banner)
 	print("✅ Training: started")
 
@@ -287,6 +296,10 @@ func _point_gems():
 	return _nearest(gems)
 
 
+func _point_chest():
+	return chest if is_instance_valid(chest) and not chest.is_open else null
+
+
 func _point_wave():
 	var alive: Array = []
 	for child in _enemies.get_children():
@@ -334,6 +347,9 @@ func _build_lessons() -> Array[Dictionary]:
 			"text": "You can also move by voice. Turn on the mic and say 'move left' or 'attack'."},
 		{"id": &"gems", "point": _point_gems, "goal": "Grab the gems", "begin": _begin_gems,
 			"text": "Beaten enemies drop gems. Beat this slime and walk over them. At camp, gems become points."},
+		{"id": &"chest", "point": _point_chest, "goal": "Open the chest", "begin": _begin_chest,
+			"text": "A treasure chest! Walk up to it and press E to open it.",
+			"touch_text": "A treasure chest! Walk up to it and tap Open."},
 		{"id": &"wave", "point": _point_wave, "goal": "Clear the wave", "begin": _begin_wave,
 			"text": "Here comes a real wave! Clear them all."},
 		{"id": &"boss", "point": _point_boss, "goal": "Beat the Slime King", "begin": _begin_boss,
@@ -475,6 +491,23 @@ func _ensure_gem_drop(_hurt_box: HurtBox, at: Vector2) -> void:
 		gem.reset_physics_interpolation()
 	_pull_timer = 0.0
 	_watch_pickups = true
+
+
+## A transient chest a few steps away; the lesson ends when it opens.
+func _begin_chest() -> Signal:
+	if is_instance_valid(chest):
+		chest.queue_free()
+	chest = CHEST.instantiate() as TreasureChest
+	chest.name = "TrainingChest"
+	chest.persistent = false
+	chest.item_data = GEM
+	chest.quantity = CHEST_GEMS
+	chest.sticker_id = CHEST_STICKER
+	_enemies.add_child(chest)
+	chest.global_position = _player_position() + Vector2(56, 24)
+	chest.reset_physics_interpolation()
+	chest.opened.connect(func() -> void: chest_opened.emit(), CONNECT_ONE_SHOT)
+	return chest_opened
 
 
 func _begin_wave() -> Signal:

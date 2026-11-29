@@ -18,6 +18,8 @@ const CRIT_MAX := 5
 signal interact_pressed
 ## The held weapon changed (bought, picked up or switched).
 signal weapon_changed(id: String)
+## The hero's look changed (mirror, outfit, load or reset).
+signal appearance_changed
 
 
 var player: Player
@@ -34,6 +36,14 @@ var crit_rank: int = 0
 var owned_weapons: PackedStringArray = PackedStringArray([WeaponCatalog.STARTER])
 var equipped_weapon: String = WeaponCatalog.STARTER
 var last_attack_was_crit: bool = false
+## The hero's look: {category: option id} (LookCatalog). Defaults = today's hero.
+var appearance: Dictionary = LookCatalog.defaults()
+## False until the player has been through the look screen once (a fresh save
+## shows it before the first Training).
+var look_chosen: bool = false
+## Three looks saved at the mirror ({} = empty slot).
+var saved_outfits: Array = [{}, {}, {}]
+const OUTFIT_SLOTS := 3
 
 func _ready() -> void:
 	add_player_instance()
@@ -79,6 +89,9 @@ func bonfire_save_dict() -> Dictionary:
 		"crit": crit_rank,
 		"weapons": Array(owned_weapons),
 		"weapon": equipped_weapon,
+		"look": appearance.duplicate(),
+		"look_chosen": look_chosen,
+		"outfits": saved_outfits.duplicate(true),
 	}
 
 
@@ -89,7 +102,89 @@ func apply_saved_bonfire(data: Dictionary) -> void:
 	haste_rank = clampi(int(data.get("haste", 0)), 0, HASTE_MAX)
 	crit_rank = clampi(int(data.get("crit", 0)), 0, CRIT_MAX)
 	_apply_saved_weapons(data)
+	_apply_saved_look(data)
 	apply_combat_modifiers()
+
+
+## The look from a save. Saves from before looks existed keep today's hero and
+## never force the picker.
+func _apply_saved_look(data: Dictionary) -> void:
+	appearance = LookCatalog.sanitize(data.get("look", {}))
+	look_chosen = bool(data.get("look_chosen", not data.has("look")))
+	saved_outfits = []
+	var slots = data.get("outfits", [])
+	for i in OUTFIT_SLOTS:
+		var slot = slots[i] if slots is Array and i < slots.size() else {}
+		saved_outfits.append(_clean_partial(slot))
+	appearance_changed.emit()
+
+
+## Keeps only known {category: id} pairs.
+func _clean_partial(look) -> Dictionary:
+	var out := {}
+	if look is Dictionary:
+		for cat in look:
+			if typeof(look[cat]) == TYPE_STRING and LookCatalog.has(str(cat), look[cat]):
+				out[str(cat)] = look[cat]
+	return out
+
+
+## Changes one part of the look; false for an unknown category or id.
+func set_look(cat: String, id: String) -> bool:
+	if not LookCatalog.has(cat, id):
+		return false
+	if appearance.get(cat) != id:
+		appearance[cat] = id
+		appearance_changed.emit()
+	return true
+
+
+## Puts on a whole or partial look (an outfit, a saved slot, Random, Undo).
+func wear(look: Dictionary) -> void:
+	var next := appearance.duplicate()
+	for cat in _clean_partial(look):
+		next[cat] = look[cat]
+	next = LookCatalog.sanitize(next)
+	if next != appearance:
+		appearance = next
+		appearance_changed.emit()
+
+
+func save_outfit(slot: int) -> void:
+	if slot >= 0 and slot < OUTFIT_SLOTS:
+		saved_outfits[slot] = appearance.duplicate()
+
+
+## The mirror's Done: remember the look and save the game. Before the first
+## Training (save_now false) nothing is written yet: a brand-new player
+## shouldn't get a save file they never made; the next save carries the look.
+func commit_look(save_now: bool = true) -> void:
+	look_chosen = true
+	# The title screen (no save loaded there yet) can show this hero.
+	SettingsManager.decor_hero_look = appearance.duplicate()
+	SettingsManager.save_settings()
+	if save_now and get_node_or_null("/root/SaveManager"):
+		SaveManager.save_game()
+
+
+## The look part of the save's bonfire dict (patched in from the title).
+func bonfire_look_dict() -> Dictionary:
+	return {"look": appearance.duplicate(), "look_chosen": look_chosen, "outfits": saved_outfits.duplicate(true)}
+
+
+## The title screen (no save loaded yet): wear the saved look, so the hero on
+## the title, Main Game and the mirror all start from it. Without a save, the
+## look last chosen on this device (settings) is used.
+func restore_look_for_title() -> void:
+	var bonfire = SaveManager.read_saved_bonfire()
+	if bonfire is Dictionary and bonfire.has("look"):
+		_apply_saved_look(bonfire)
+		return
+	var last: Dictionary = SettingsManager.decor_hero_look
+	if not last.is_empty():
+		appearance = LookCatalog.sanitize(last)
+		look_chosen = true
+		appearance_changed.emit()
 
 
 ## Weapons from a save. Old saves had the sword as a bag item plus a

@@ -22,7 +22,10 @@ var current_save: Dictionary = {
 		"haste": 0,
 		"crit": 0,
 		"weapons": ["stick"],
-		"weapon": "stick"
+		"weapon": "stick",
+		"look": LookCatalog.defaults(),
+		"look_chosen": false,
+		"outfits": [{}, {}, {}]
 	}
 }
 
@@ -75,6 +78,50 @@ func save_game() -> void:
 		return
 	var save_json = JSON.stringify(current_save)
 	file.store_line(save_json)
+
+
+## The save's raw dict (any readable one, even without a scene), or {}.
+func _read_raw_save() -> Dictionary:
+	if not has_save():
+		return {}
+	var file := FileAccess.open(SAVE_PATH + "save.sav", FileAccess.READ)
+	if file == null:
+		return {}
+	var json := JSON.new()
+	if json.parse(file.get_line()) != OK or not (json.get_data() is Dictionary):
+		return {}
+	return json.get_data()
+
+
+## The save's bonfire dict (look, weapons, points...), or {} with no save.
+func read_saved_bonfire() -> Dictionary:
+	var bonfire = _read_raw_save().get("bonfire", {})
+	return bonfire if bonfire is Dictionary else {}
+
+
+## The title's look editor: put `look_part` ({look, look_chosen, outfits})
+## into the save's bonfire dict and write it back. Every other key stays as it
+## was; with no (readable) save nothing is written.
+func patch_saved_look(look_part: Dictionary) -> void:
+	var data := _read_raw_save()
+	if not (current_save.get("bonfire") is Dictionary):
+		current_save["bonfire"] = {}
+	for k in look_part:
+		current_save["bonfire"][k] = look_part[k]
+	if data.is_empty():
+		return
+	var bonfire = data.get("bonfire", {})
+	if not (bonfire is Dictionary):
+		bonfire = {}
+	for k in look_part:
+		bonfire[k] = look_part[k]
+	data["bonfire"] = bonfire
+	var file := FileAccess.open(SAVE_PATH + "save.sav", FileAccess.WRITE)
+	if file == null:
+		print("❌ SaveManager: Failed to open save file for the look")
+		return
+	file.store_line(JSON.stringify(data))
+	print("✅ SaveManager: look saved from the title")
 
 
 ## True when load_game() would actually start loading. Callers that wait for
@@ -197,7 +244,10 @@ func reset_save() -> void:
 			"haste": 0,
 			"crit": 0,
 			"weapons": ["stick"],
-			"weapon": "stick"
+			"weapon": "stick",
+			"look": LookCatalog.defaults(),
+			"look_chosen": false,
+			"outfits": [{}, {}, {}]
 		}
 	}
 	var tracker := get_node_or_null("/root/ProgressTracker")

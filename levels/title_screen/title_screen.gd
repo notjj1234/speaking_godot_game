@@ -21,6 +21,14 @@ const SAVE_FILE_PATH := "user://save.sav"
 @onready var exit_yes_button: Button = %ExitYesButton
 @onready var exit_no_button: Button = %ExitNoButton
 
+## Decorate (stickers on the title screen): built in code, between Journal
+## and Settings. The decor layer draws the saved stickers under the menu.
+var decorate_button: Button
+var decor_layer: TitleDecorLayer
+## The player's hero in the bottom-right corner; tap it to change the look.
+var title_hero: TitleHero
+var _backdrop_index := 0
+
 var _navigating: bool = false
 var _journal_was_open: bool = false
 var _show_exit: bool = false
@@ -46,6 +54,7 @@ func _ready() -> void:
 	UiInputRouter.bind_button(game_button, _on_game_pressed)
 	UiInputRouter.bind_button(load_button, _on_load_pressed)
 	UiInputRouter.bind_button(journal_button, _on_journal_pressed)
+	_add_decorate_button()
 	if settings_button:
 		UiInputRouter.bind_button(settings_button, _on_settings_pressed)
 	if _show_exit and exit_button:
@@ -71,6 +80,8 @@ func _ready() -> void:
 	no_button.focus_next = no_button.get_path_to(yes_button)
 
 	_add_title_arena()
+	_add_decor_layer()
+	_add_title_hero()
 	_refresh_load_button()
 	tutorial_button.grab_focus()
 
@@ -98,7 +109,8 @@ var _title_arena: Node2D
 
 
 func _add_title_arena() -> void:
-	_title_arena = TITLE_ARENA.instantiate() as Node2D
+	_backdrop_index = clampi(SettingsManager.decor_backdrop, 0, TitleDecor.BACKDROPS.size() - 1)
+	_title_arena = (load(TitleDecor.BACKDROPS[_backdrop_index]) as PackedScene).instantiate() as Node2D
 	_title_arena.name = "TitleArena"
 	_title_arena.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(_title_arena)
@@ -116,7 +128,7 @@ func _add_title_arena() -> void:
 func apply_menu_size(portrait: bool) -> void:
 	var size := Vector2(280, 56) if portrait else Vector2(240, 48)
 	var font := 20 if portrait else 16
-	for btn in [tutorial_button, game_button, load_button, journal_button, settings_button, exit_button]:
+	for btn in [tutorial_button, game_button, load_button, journal_button, decorate_button, settings_button, exit_button]:
 		if btn:
 			btn.custom_minimum_size = size
 			btn.add_theme_font_size_override("font_size", font)
@@ -137,7 +149,7 @@ func _setup_menu_focus_neighbors() -> void:
 	# Explicit vertical ring so Settings (and Exit when native) are never skipped.
 	# Older code wired Journal → Tutorial and left Settings unreachable by arrows.
 	var chain: Array[Control] = []
-	for btn in [tutorial_button, game_button, load_button, journal_button, settings_button]:
+	for btn in [tutorial_button, game_button, load_button, journal_button, decorate_button, settings_button]:
 		if btn == null:
 			continue
 		# Disabled buttons cannot take focus — link around them.
@@ -386,6 +398,99 @@ func _on_journal_pressed() -> void:
 		return
 	tracker.show_journal()
 	_journal_was_open = _is_journal_open()
+
+
+func _on_decorate_pressed() -> void:
+	if _navigating or _any_confirm_open() or _is_journal_open():
+		return
+	if get_tree().get_first_node_in_group("decorate_screen"):
+		return
+	DecorateScreen.open(self)
+
+
+# --- title decoration -------------------------------------------------------
+
+func _add_decorate_button() -> void:
+	decorate_button = journal_button.duplicate() as Button
+	decorate_button.name = "Decorate"
+	decorate_button.text = "Decorate"
+	var box := journal_button.get_parent()
+	box.add_child(decorate_button)
+	box.move_child(decorate_button, journal_button.get_index() + 1)
+	UiInputRouter.bind_button(decorate_button, _on_decorate_pressed)
+
+
+func _add_decor_layer() -> void:
+	var dim := get_node_or_null("Control/Dim") as ColorRect
+	decor_layer = TitleDecorLayer.new()
+	$Control.add_child(decor_layer)
+	if dim:
+		$Control.move_child(decor_layer, dim.get_index() + 1)
+	set_tint(SettingsManager.decor_tint)
+	decor_layer.show_stickers(TitleDecor.sanitize_stickers(SettingsManager.decor_stickers))
+
+
+## The hero (in the saved look) in the bottom-right corner, above the
+## stickers; a tap opens the look editor.
+func _add_title_hero() -> void:
+	PlayerManager.restore_look_for_title()
+	title_hero = TitleHero.new()
+	$Control.add_child(title_hero)
+	$Control.move_child(title_hero, decor_layer.get_index() + 1)
+	UiInputRouter.bind_button(title_hero, _on_hero_pressed)
+
+
+func _on_hero_pressed() -> void:
+	if _navigating or _any_confirm_open() or _is_journal_open() or not menu_visible():
+		return
+	if get_tree().get_first_node_in_group("look_screen"):
+		return
+	print("✅ Title: editing the hero")
+	title_hero.visible = false
+	var screen := LookScreen.open(self, false)
+	screen.on_title = true
+	screen.closed.connect(func() -> void:
+		if is_instance_valid(title_hero):
+			title_hero.visible = menu_visible()
+			title_hero.refresh())
+
+
+func show_menu(on: bool) -> void:
+	var menu := get_node_or_null("Control/CenterContainer") as CanvasItem
+	if menu:
+		menu.visible = on
+	if title_hero:
+		title_hero.visible = on
+	if on and tutorial_button:
+		tutorial_button.grab_focus()
+
+
+func menu_visible() -> bool:
+	var menu := get_node_or_null("Control/CenterContainer") as CanvasItem
+	return menu != null and menu.visible
+
+
+func backdrop_index() -> int:
+	return _backdrop_index
+
+
+func set_backdrop(i: int) -> void:
+	i = clampi(i, 0, TitleDecor.BACKDROPS.size() - 1)
+	if _title_arena and is_instance_valid(_title_arena):
+		_title_arena.queue_free()
+	_backdrop_index = i
+	_title_arena = (load(TitleDecor.BACKDROPS[i]) as PackedScene).instantiate() as Node2D
+	_title_arena.name = "TitleArena"
+	_title_arena.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(_title_arena)
+	move_child(_title_arena, 0)
+	_fit_title_arena()
+
+
+func set_tint(key: String) -> void:
+	var dim := get_node_or_null("Control/Dim") as ColorRect
+	if dim:
+		dim.color = TitleDecor.tint_color(key)
 
 
 func _on_settings_pressed() -> void:

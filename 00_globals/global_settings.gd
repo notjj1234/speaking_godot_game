@@ -30,6 +30,15 @@ var tutorial_tips_seen: Dictionary = {}
 ## the web URL or five taps on the version badge; remembered in settings.cfg.
 var dev_mode: bool = false
 signal dev_mode_changed(on: bool)
+## Title-screen decoration (TitleDecor): stickers, rare stickers found, the
+## backdrop arena, the dim tint, and the hero shown in the player's last look.
+## Kept here, not in the save, because the title shows before any save loads.
+var decor_stickers: Array = []
+var decor_unlocked: Array = []
+var decor_backdrop: int = 0
+var decor_tint: String = "dark"
+var decor_show_hero: bool = false
+var decor_hero_look: Dictionary = {}
 
 const SETTINGS_PATH = "user://settings.cfg"
 
@@ -94,6 +103,19 @@ func load_settings() -> void:
 	dev_mode = bool(config.get_value("dev", "enabled", false))
 	var tips = config.get_value("tutorial", "tips_seen", {})
 	tutorial_tips_seen = tips if tips is Dictionary else {}
+	var unlocked = config.get_value("decor", "unlocked", [])
+	decor_unlocked = []
+	if unlocked is Array:
+		for id in unlocked:
+			if StickerCatalog.is_rare(str(id)) and not decor_unlocked.has(str(id)):
+				decor_unlocked.append(str(id))
+	decor_stickers = TitleDecor.sanitize_stickers(config.get_value("decor", "stickers", []))
+	decor_backdrop = clampi(int(config.get_value("decor", "backdrop", 0)), 0, TitleDecor.BACKDROPS.size() - 1)
+	var tint := str(config.get_value("decor", "tint", "dark"))
+	decor_tint = tint if TitleDecor.TINTS.has(tint) else "dark"
+	decor_show_hero = bool(config.get_value("decor", "show_hero", false))
+	var hero_look = config.get_value("decor", "hero_look", {})
+	decor_hero_look = LookCatalog.sanitize(hero_look) if hero_look is Dictionary and not hero_look.is_empty() else {}
 
 
 func save_settings() -> void:
@@ -112,6 +134,12 @@ func save_settings() -> void:
 	config.set_value("tutorial", "completed", tutorial_completed)
 	config.set_value("tutorial", "tips_seen", tutorial_tips_seen)
 	config.set_value("dev", "enabled", dev_mode)
+	config.set_value("decor", "stickers", decor_stickers)
+	config.set_value("decor", "unlocked", decor_unlocked)
+	config.set_value("decor", "backdrop", decor_backdrop)
+	config.set_value("decor", "tint", decor_tint)
+	config.set_value("decor", "show_hero", decor_show_hero)
+	config.set_value("decor", "hero_look", decor_hero_look)
 	
 	var err = config.save(SETTINGS_PATH)
 	if err != OK:
@@ -240,6 +268,10 @@ func reset_progress() -> void:
 		player_mgr.owned_weapons = PackedStringArray([WeaponCatalog.STARTER])
 		player_mgr.equipped_weapon = WeaponCatalog.STARTER
 		player_mgr.weapon_changed.emit(WeaponCatalog.STARTER)
+		player_mgr.appearance = LookCatalog.defaults()
+		player_mgr.look_chosen = false
+		player_mgr.saved_outfits = [{}, {}, {}]
+		player_mgr.appearance_changed.emit()
 		# Gems live in the inventory; left in place, the next
 		# auto-save would write them straight back into the "reset" save.
 		var inventory: InventoryData = player_mgr.INVENTORY_DATA
@@ -262,6 +294,13 @@ func reset_progress() -> void:
 	# Training and its one-time tips count as progress too.
 	tutorial_completed = false
 	tutorial_tips_seen = {}
+	# The title decoration and rare stickers found are progress too.
+	decor_stickers = []
+	decor_unlocked = []
+	decor_backdrop = 0
+	decor_tint = "dark"
+	decor_show_hero = false
+	decor_hero_look = {}
 	save_settings()
 
 	print("[SettingsManager] Progress reset")
