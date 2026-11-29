@@ -12,7 +12,7 @@ Loqui Quest — a 2D topdown RPG in **Godot 4.7** (Forward Plus) where you fight
 
 Speech-to-text uses a **provider pattern** with a base class, selected at runtime by platform:
 - `speech_to_text/stt_provider.gd` — abstract base (`SttProvider`)
-- `android_stt_provider.gd` — uses the `SpeechToText` Android singleton/plugin (`addons/plugins/SpeechToText.gdap`)
+- `android_stt_provider.gd` — uses the `SpeechToText` Android singleton from the enabled editor plugin `addons/speech_to_text_android/` (AARs committed in its `bin/`)
 - `web_stt_provider.gd` — wraps the browser Web Speech API via `JavaScriptBridge`
 - `unavailable_stt_provider.gd` — fallback
 
@@ -35,9 +35,10 @@ Player and enemy AI both use a **custom child-node state machine** (not Godot's 
 
 ## Weapons
 
-- Six weapons, one `WeaponData` resource each (`items/weapons/<id>.tres`, class in `weapon_data.gd`): price, `damage_bonus`, `reach_bonus`, `hit_radius`, `swing_time`, `style` (SLASH / THRUST / CHOP), `trail_color`, `sparkles`, a 16x32 sprite (`items/weapons/sprites/`, head up) and its `grip` pixel. `WeaponCatalog` lists them in shop order (stick, sword, spear, axe, staff, hammer); the stick is the free starter and the fallback for unknown ids. Add a weapon = one `.tres` + one PNG + its id in `WeaponCatalog.IDS`.
+- Six weapons, one `WeaponData` resource each (`items/weapons/<id>.tres`, class in `weapon_data.gd`): price, `damage_bonus`, `reach_bonus`, `hit_radius`, `swing_time`, `style` (SLASH / THRUST / CHOP / CAST; CAST is appended last so stored ints keep their meaning), `projectile_speed` / `projectile_range` (CAST only), `trail_color`, `sparkles`, a 16x32 sprite (`items/weapons/sprites/`, head up) and its `grip` pixel. `WeaponCatalog` lists them in shop order (stick, sword, spear, axe, staff, hammer); the stick is the free starter and the fallback for unknown ids. Add a weapon = one `.tres` + one PNG + its id in `WeaponCatalog.IDS`.
 - `PlayerManager.owned_weapons` / `equipped_weapon` (saved in the bonfire dict as `weapons` / `weapon`); `unlock_weapon`, `equip_weapon` (owned only, saves, emits `weapon_changed`), `current_weapon()`. `attack_damage()` adds the weapon's bonus. Old saves (sword as a bag item + `sword_equipped`) migrate in `_apply_saved_weapons`.
-- The sword is no longer drawn into the hero: `player/Sprites/PlayerSprite03.png` is `PlayerSprite02.png` with it erased (`tools/art/strip_baked_sword.py`; 02 is kept). The weapon is `Sprite2D/WeaponRig` (`player/Scripts/player_weapon.gd`, `PlayerWeapon`): carried on his back between attacks, swung from the hand by the Attack state (body frames run at `0.3 / swing_time`, the swoosh is tinted, the hurtbox goes to `17 + reach_bonus` with `hit_radius`; the scene's hurtbox position tracks are disabled). Weapon art comes from `tools/art/make_weapons.py` (the hero sheet's palette).
+- The sword is no longer drawn into the hero: `player/Sprites/PlayerSprite03.png` is `PlayerSprite02.png` with it erased (`tools/art/strip_baked_sword.py`; 02 is kept). The weapon is `Sprite2D/WeaponRig` (`player/Scripts/player_weapon.gd`, `PlayerWeapon`): carried on his back between attacks, swung from the hand by the Attack state (body frames run at `0.3 / swing_time`, the swoosh is tinted, the hurtbox goes to `17 + reach_bonus` with `hit_radius`; the scene's hurtbox position tracks are disabled). While swinging, the grip pixel sits on the pivot, and the pivot follows the glove for the body frame being drawn (`PlayerWeapon.HAND_BY_FRAME`, measured from PlayerSprite03; the up frames 24-26 are estimates because the cape hides the hands). Retiming or redrawing the attack frames means re-measuring that table.
+- The Magic staff is ranged (`style = CAST`): no melee hurtbox and no swoosh. After the usual 0.075 s, `State_Attack._cast_bolt` fires a `PlayerBolt` (`player/Scripts/player_bolt.gd`, a `BossProjectile` subclass with mask 256, group `player_bolt`) from `PlayerWeapon.tip_global_position()` into the level. It hits one enemy and then frees itself; walls and its lifetime (`range / speed`) also free it. Aim assist (`_aim_direction`) bends it toward the nearest live `"enemy"` within range and 45° of the facing, judged from his body. The bolt is placed, then `reset_physics_interpolation()` is called (as boss shots do); without it, it flashes in from the origin. The bolt is freed long before its challenge ends, so `enemy_destroyed` may carry `null`; `EnemyStateDestroy` then falls back to `Enemy.challenge_hit_position`. Never read the challenge hurt box without `is_instance_valid`. Weapon art comes from `tools/art/make_weapons.py` (the hero sheet's palette).
 - Getting them: the Smith's "Weapons" chip opens `CampConversation` Step.ARMORY (one chip per weapon with its picture: "Axe - 10 gems" or "Use Axe", then Back); saying a weapon's name at the Smith goes straight to it; buying goes through the normal offer -> practice path with offer id `weapon:<id>` (`CampShop`). Rare drops: `WeaponDrops.roll` (horde only: bosses always while any are missing, normal enemies 2%), called from `EnemyStateDestroy`; a weapon pickup (`ItemData.weapon_id`) unlocks and equips at once. The pause menu's Weapon row (shown once you own two) switches.
 
 ## Combat & speech-challenge flow
@@ -75,7 +76,7 @@ SettingsManager  00_globals/global_settings.gd
 AppFocusAudio    00_globals/app_focus_audio.gd   (mutes Master while a native app is paused)
 ```
 
-Access these via `/root/NAME` (e.g. `/root/WordTracker`). `STTManager`/`WordTracker` resolve `SheetsManager` lazily because autoload `_ready` may run before other nodes exist.
+Access these via `/root/NAME` (e.g. `/root/WordTracker`). `WordTracker` resolves `SheetsManager` lazily (STTManager no longer talks to Sheets) because autoload `_ready` may run before other nodes exist.
 
 ## Level / travel system
 
@@ -98,13 +99,13 @@ Access these via `/root/NAME` (e.g. `/root/WordTracker`). `STTManager`/`WordTrac
 - DialogSystem emits `opened` / `closed`; PlayerHud hides the optional-mic banner while a dialog or the speech card is up (and the hint fades after `mic_banner_fade_sec`).
 - Lesson targets use `Enemy.make_training_target()` (stands still, harmless, real HP). `make_practice_dummy()` never dies — don't use it for lessons.
 - The last lesson loads the camp with `TrainingState.tour_mode = true` (talk → buy → Fight). Fight (or pause → "Skip tutorial") marks Training complete and sets `TrainingState.direct_start`, so the horde starts straight at stage 1 with no practice pad.
-- Flags live in `settings.cfg [tutorial]` (`completed`, `tips_seen`) via `SettingsManager`, not the save file; Settings → Reset clears them. Saves made inside Training store the horde path, so Load never resumes mid-tutorial.
+- Flags live in `settings.cfg [tutorial]` (`completed`, `tips_seen`) via `SettingsManager`, not the save file; Settings → Reset clears them. The `SettingsManager` setters only change values in memory: closing the Settings screen or the pause menu calls `save_settings()`. Saves made inside Training store the horde path, so Load never resumes mid-tutorial.
 - One-time reminder tips: `CoachTips.show_once(host, id, text)` (camp after a death, shop affordable, first boss, new arena).
 - First run only: `HordeCurve.first_run_ease(stage, runs)` eases stages 1-5 (0.6 → 1.0) and drops the alive cap by 1.
 
 ## Saving & persistence
 
-- `SaveManager` persists a single JSON dict to `user://save.sav`. `save_game()`/`load_game()`; load re-enters the saved level then restores player position/HP/inventory.
+- `SaveManager` persists a single JSON dict to `user://save.sav`. `save_game()`/`load_game()`; load re-enters the saved level then restores player position/HP/inventory. `load_game()` is a coroutine that silently does nothing on a missing/corrupt save, so anything that awaits the level load afterwards must check `SaveManager.can_load()` first (title and pause Load do).
 - `PersistentDataHandler` (`general_nodes/persistent_data_handler/`) marks a node's state for persistence across saves (e.g. already-destroyed enemies) via `SaveManager.add_persistent_value` / `check_persistent_value`, keyed by `scene_file_path + parent name + node name`. Implement `set_value()`/`get_value()` on a handler to persist a node.
 
 ## Web export / HTTPS serving
@@ -121,8 +122,13 @@ Access these via `/root/NAME` (e.g. `/root/WordTracker`). `STTManager`/`WordTrac
   `localhost`, `127.0.0.1`, `<mac-name>.local` and every current LAN IPv4, regenerating only when the LAN
   changes or it expires. It serves that cert at `/cert.crt` for installing on a phone, self-tests the LAN URL,
   and prints iOS/Android trust steps plus a firewall hint.
-- `build/web-certs/cert.pem` + `key.pem` are the old **committed** cert (`CN=localhost`, no SAN). Only used as a
-  fallback when `openssl` is unavailable — a phone will reject it.
+- That cert is a CA (iOS only offers full trust for roots) with critical **nameConstraints** (`localhost`,
+  `.local`, 127/8, 10/8, 172.16/12, 192.168/16), so its key can never vouch for a real site. Older unconstrained
+  certs are regenerated, not reused. Never commit a cert or key: the old `build/web-certs/` (an unconstrained CA
+  whose key was public in this repo's history) was removed; without `openssl` the script exits and points to the
+  plain-HTTP desktop path.
+- The TLS handshake runs per connection in the handler thread with a 30 s timeout (`do_handshake_on_connect=False`),
+  so one phone stalled on the certificate warning can't block other requests.
 - `build/web/` is a generated export target (`index.html`, `index.js`, `index.wasm`, `index.pck`).
 
 ## Mic-only voice command mode
@@ -135,14 +141,13 @@ Access these via `/root/NAME` (e.g. `/root/WordTracker`). `STTManager`/`WordTrac
 ## Android build specifics
 
 - `android/.build_version` = **4.4.stable**, but `project.godot` / `config/features` say **4.7** — the Android toolchain is older than the main project; mind this if you touch Android build config.
-- `addons/plugins/SpeechToText.gdap` (and `android/plugins/SpeechToText.gdap`) use `binary_type="local"` / `binary="SpeechToText-debug.aar"`, but **that `.aar` is NOT in the repo** — only the plugin config and `android/plugins/**/*.java` source are committed. A fresh Android export needs that AAR available before it works.
+- The Android STT plugin is `addons/speech_to_text_android/` (the only entry in `[editor_plugins]`), with `SpeechToText-debug.aar` / `-release.aar` committed in its `bin/`. The old v1 `.gdap` configs live in `legacy/android_v1_speech/` and are not used.
 - `android/plugins/BluetoothPlugin/*.java` and `android/plugins/src/com/example/godotgame/BluetoothPlugin.java` exist but appear **unused** — don't assume they're wired into a build.
 
 ## Export plugin & committed artifacts
 
-- `addons/exclude_colored_folders/` is an `EditorExportPlugin` that can skip files in **colored** folders (see `file_customization/folder_colors` in `project.godot`) per `addons/exclude_colored_folders/folder_color_operation/<color>`. All settings default to `NO_OPERATION` (no-op) unless configured — if files mysteriously vanish from a build, check these.
-- `build/web/` (the generated export: `index.*`) **and** `build/web-certs/*.pem` **are committed** to git; re-exporting Web overwrites `build/web/`.
-- `file_structure.txt` at repo root is a stale **UTF-16 Windows folder snapshot** — not a source of truth (the real layout differs).
+- `addons/exclude_colored_folders/` is an `EditorExportPlugin` that can skip files in **colored** folders (see `file_customization/folder_colors` in `project.godot`) per `addons/exclude_colored_folders/folder_color_operation/<color>`. All settings default to `NO_OPERATION` (no-op) unless configured — if files mysteriously vanish from a build, check these. It is **not** listed in `[editor_plugins]`, so it does nothing until enabled.
+- `build/web/` (the generated export: `index.*`) **is committed** to git; re-exporting Web overwrites it.
 
 ## Other quirks
 

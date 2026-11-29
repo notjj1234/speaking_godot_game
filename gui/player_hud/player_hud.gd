@@ -79,12 +79,12 @@ var _listen_warned: bool = false
 @onready var voice_only_banner: PanelContainer = $Control/VoiceOnlyBanner
 @onready var voice_only_label: Label = $Control/VoiceOnlyBanner/VoiceOnlyLabel
 
+## Paired move lines keep the panel short enough to clear the landscape
+## joystick (top y 260) with the heard line showing.
 const VOICE_COMMAND_HELP: PackedStringArray = [
 	"Facing is forward.",
-	"move forward",
-	"move backward",
-	"move left",
-	"move right",
+	"move forward / backward",
+	"move left / right",
 	"stop",
 	"attack",
 ]
@@ -298,7 +298,9 @@ func _create_voice_commands_panel() -> void:
 	_move_heard_label = Label.new()
 	_move_heard_label.name = "MoveHeardLabel"
 	_move_heard_label.visible = false
-	_move_heard_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# One line, trimmed: a long transcript must not grow the panel downwards.
+	_move_heard_label.clip_text = true
+	_move_heard_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_move_heard_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.55, 1))
 	_move_heard_label.add_theme_font_size_override("font_size", 14)
 	if body:
@@ -1109,23 +1111,6 @@ func set_challenge_tries(remaining: int) -> void:
 		return
 	_tries_label.text = "Tries: " + str(remaining)
 	_tries_label.visible = true
-
-
-func show_score_feedback(score: int, tries_left: int) -> void:
-	# Score-based verdict for a speech challenge attempt (Task 10 wires real
-	# phoneme scores in; thresholds mirror the planned 75 pass mark).
-	var verdict := "Not quite — try again!"
-	var color := Color(0.8, 0.15, 0.08, 1)
-	if score >= 75:
-		verdict = "Good enough! (score %d)" % score
-		color = Color(0.05, 0.45, 0.15, 1)
-	elif score >= 50:
-		verdict = "Close! (score %d) — try again" % score
-		color = Color(0.95, 0.75, 0.1, 1)
-	if challenge_feedback_label != null:
-		challenge_feedback_label.text = verdict
-		challenge_feedback_label.add_theme_color_override("font_color", color)
-		challenge_feedback_label.visible = true
 
 
 func _create_challenge_status_label() -> void:

@@ -10,7 +10,6 @@ extends Node
 ## banner's continue_pressed when "tap" is set. Completions that belong to an
 ## earlier lesson are ignored.
 
-signal lesson_started(index: int, id: StringName)
 signal finished
 
 var lessons: Array[Dictionary] = []
@@ -67,7 +66,6 @@ func _run(index: int) -> void:
 	if pointer:
 		pointer.follow(lesson.get("point", Callable()))
 	print("✅ Training lesson %d: %s" % [index + 1, lesson.get("id", &"")])
-	lesson_started.emit(index, lesson.get("id", &""))
 	var begin: Callable = lesson.get("begin", Callable())
 	if begin.is_valid():
 		var token := _token

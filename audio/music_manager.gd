@@ -135,18 +135,6 @@ func active_player() -> AudioStreamPlayer:
 	return _players[_active] if not _players.is_empty() else null
 
 
-func set_volume_linear(value: float) -> void:
-	var settings = get_node_or_null("/root/SettingsManager")
-	if settings:
-		settings.set_music_volume(value)
-
-
-func set_muted(is_muted: bool) -> void:
-	var settings = get_node_or_null("/root/SettingsManager")
-	if settings:
-		settings.set_music_muted(is_muted)
-
-
 func _stream_for(id: StringName) -> AudioStream:
 	if _streams.has(id):
 		return _streams[id]

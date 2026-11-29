@@ -17,9 +17,6 @@ const GOBLIN := preload("res://enemies/goblin/goblin.tscn")
 const PICKUP := preload("res://items/item_pickup/item_pickup.tscn")
 const GEM := preload("res://items/gem.tres")
 
-const LESSON_IDS: Array[StringName] = [&"why", &"move", &"attack", &"speak", &"fallbacks",
-	&"out_of_tries", &"voice", &"gems", &"wave", &"boss", &"hud", &"camp"]
-
 const WALLS_LAYER := 16
 const BOUNDS_INSET := 64.0
 const PICKUP_PULL_SPEED := 280.0
@@ -365,6 +362,7 @@ func _begin_move() -> Signal:
 	marker.add_child(area)
 	add_child(marker)
 	marker.global_position = center
+	marker.reset_physics_interpolation()
 	HordeArenaHelpers.add_glow(marker, center, Vector2(64, 64))
 	area.body_entered.connect(_on_marker_body)
 	return marker_reached
@@ -474,6 +472,7 @@ func _ensure_gem_drop(_hurt_box: HurtBox, at: Vector2) -> void:
 		gem.item_data = GEM
 		_enemies.add_child(gem)
 		gem.global_position = at
+		gem.reset_physics_interpolation()
 	_pull_timer = 0.0
 	_watch_pickups = true
 

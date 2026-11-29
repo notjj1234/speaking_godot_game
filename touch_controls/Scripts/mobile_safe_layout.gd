@@ -108,10 +108,6 @@ static func touch_cluster_scale(viewport: Viewport) -> float:
 	return clampf(target_css * design_per_css / LEFT_CLUSTER_SIZE.y, 0.35, 2.0)
 
 
-static func visible_rect_design() -> Rect2:
-	return visible_rect_design_from_viewport(null)
-
-
 static func visible_rect_design_from_viewport(viewport: Viewport) -> Rect2:
 	if viewport != null:
 		var vis := viewport.get_visible_rect()
@@ -124,24 +120,6 @@ static func visible_rect_design_from_viewport(viewport: Viewport) -> Rect2:
 	# Godot stretch aspect "expand": min scale, then grow the viewport to cover the window.
 	var expanded := window / scale
 	return Rect2(Vector2.ZERO, expanded)
-
-
-static func playfield_rect_design_from_viewport(viewport: Viewport) -> Rect2:
-	# Largest centered 4:3 rect inside the expanded viewport (matches design playfield).
-	var vis := visible_rect_design_from_viewport(viewport)
-	var aspect := DESIGN_SIZE.x / DESIGN_SIZE.y
-	var play_w: float
-	var play_h: float
-	if vis.size.y <= 0.0 or vis.size.x <= 0.0:
-		return Rect2(vis.position, DESIGN_SIZE)
-	if vis.size.x / vis.size.y > aspect:
-		play_h = vis.size.y
-		play_w = play_h * aspect
-	else:
-		play_w = vis.size.x
-		play_h = play_w / aspect
-	var origin := vis.position + Vector2((vis.size.x - play_w) * 0.5, (vis.size.y - play_h) * 0.5)
-	return _clip_to_safe_area(Rect2(origin, Vector2(play_w, play_h)), viewport)
 
 
 static func safe_insets_design(viewport: Viewport = null) -> Vector4:
@@ -157,21 +135,6 @@ static func safe_insets_design(viewport: Viewport = null) -> Vector4:
 	var right := (window.x - float(safe.position.x + safe.size.x)) / scale
 	var bottom := (window.y - float(safe.position.y + safe.size.y)) / scale
 	return Vector4(maxf(left, 0.0), maxf(top, 0.0), maxf(right, 0.0), maxf(bottom, 0.0))
-
-
-static func _clip_to_safe_area(rect: Rect2, viewport: Viewport) -> Rect2:
-	var vis := visible_rect_design_from_viewport(viewport)
-	var insets := safe_insets_design(viewport)
-	var safe := Rect2(
-		vis.position + Vector2(insets.x, insets.y),
-		vis.size - Vector2(insets.x + insets.z, insets.y + insets.w)
-	)
-	if safe.size.x < 32.0 or safe.size.y < 32.0:
-		return rect
-	var clipped := rect.intersection(safe)
-	if clipped.size.x < 32.0 or clipped.size.y < 32.0:
-		return rect
-	return clipped
 
 
 const LEFT_CLUSTER_SIZE := Vector2(220, 220)
@@ -311,13 +274,6 @@ static func _hud_rects(vis: Rect2) -> Array[Rect2]:
 		Rect2(vis.end.x - 176.0, top + 8.0, 168.0, 28.0),
 		Rect2(vis.end.x - 72.0, top + 40.0, 64.0, 20.0),
 	]
-
-
-static func _inset_rect(rect: Rect2, margin: float) -> Rect2:
-	var inset_size := rect.size - Vector2(margin, margin) * 2.0
-	if inset_size.x <= 0.0 or inset_size.y <= 0.0:
-		return Rect2(rect.position, Vector2.ZERO)
-	return Rect2(rect.position + Vector2(margin, margin), inset_size)
 
 
 static func _fit_in_slot(slot: Rect2, base: Vector2, anchor: String) -> Rect2:

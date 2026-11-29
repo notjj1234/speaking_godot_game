@@ -48,3 +48,7 @@ attachments/
 
 .DS_Store
 Thumbs.db
+
+# Editor caches and personal notes (kept locally, never committed).
+.vs/
+README.bb

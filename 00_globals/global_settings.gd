@@ -47,12 +47,14 @@ func _ready() -> void:
 	_push_dev_mode()
 
 
-## ?dev=1 -> 1, ?dev=0 -> 0, no dev parameter -> -1.
+## ?dev=1 (or bare ?dev) -> 1, ?dev=0/false/off/no -> 0, no dev parameter -> -1.
+## The flag is saved, so an "off" spelling must never switch it on.
 static func dev_flag_from_query(query: String) -> int:
 	for pair in query.trim_prefix("?").split("&", false):
 		var kv := pair.split("=")
 		if kv[0] == "dev":
-			return 0 if kv.size() > 1 and kv[1] == "0" else 1
+			var value := kv[1].to_lower() if kv.size() > 1 else ""
+			return 0 if value in ["0", "false", "off", "no"] else 1
 	return -1
 
 

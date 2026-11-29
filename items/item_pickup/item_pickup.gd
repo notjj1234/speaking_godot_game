@@ -43,13 +43,14 @@ func _on_body_entered( b ) -> void:
 
 
 ## A dropped weapon goes straight into the hero's hand (a new toy should feel
-## immediate); the Smith and the pause menu swap back.
-func _pick_up_weapon(id: String) -> void:
+## immediate); the Smith and the pause menu swap back. `cue` lets the horde's
+## auto-collect use a smaller sound than the boss's victory fanfare.
+func _pick_up_weapon(id: String, cue: StringName = &"victory") -> void:
 	if not area_2d.body_entered.is_connected(_on_body_entered):
 		return
 	PlayerManager.unlock_weapon(id)
 	PlayerManager.equip_weapon(id)
-	Sfx.play(&"victory")
+	Sfx.play(cue)
 	var w := WeaponCatalog.get_weapon(id)
 	PlayerHud.show_notice("You found a %s! Swap weapons at the Smith." % w.display_name)
 	print("✅ ItemPickup: found weapon %s" % id)

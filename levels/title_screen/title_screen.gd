@@ -258,8 +258,10 @@ func _on_load_yes_pressed() -> void:
 		_close_load_confirm()
 		return
 	var scene_path := _read_save_scene_path()
-	if scene_path.is_empty():
-		print("❌ Load: save has empty scene_path")
+	if scene_path.is_empty() or not SaveManager.can_load():
+		# Unusable save: load_game() would never start, and the menu would stay
+		# locked waiting for the level load.
+		print("❌ Load: save cannot be loaded")
 		_close_load_confirm()
 		return
 	_navigating = true

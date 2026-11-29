@@ -1,6 +1,5 @@
 extends Node2D
 
-signal speech_result(success: bool)
 signal listening_completed(result: String)
 signal partial_transcript(result: String)
 signal error(error_code)
@@ -10,13 +9,9 @@ signal listening_stopped
 var STT  # Kept for compatibility; prefer `provider`.
 var provider: SttProvider = null
 
-@onready var sheets_manager = get_node("/root/SheetsManager")
 var mic_panel: Control = null
 
 var mic_button: Button
-var target_sentence: String = ""
-var result_callback: Callable
-var sentences: Array = []
 
 var mic_test_passed := false
 var mic_test_mode := false
@@ -164,13 +159,6 @@ func _on_listening_completed(args):
 	var recognized := String(args) if args != null else ""
 	listening_completed.emit(recognized)
 
-	if target_sentence.is_empty():
-		return
-	if args == null or args == "":
-		_handle_result(false)
-	else:
-		_validate_speech(recognized.to_lower().strip_edges())
-
 
 func _on_error(error_code) -> void:
 	print("[STTManager] STT error: ", error_code)
@@ -285,93 +273,4 @@ func _initialize_stt():
 	else:
 		print("[STTManager] No STT provider.")
 
-	call_deferred("_fetch_sentences")
 
-
-func _fetch_sentences() -> void:
-	if sheets_manager == null:
-		sheets_manager = get_node_or_null("/root/SheetsManager")
-	if sheets_manager == null:
-		print("[STTManager] SheetsManager not found.")
-		return
-	if not sheets_manager.sentences_loaded.is_connected(_on_sentences_received):
-		sheets_manager.sentences_loaded.connect(_on_sentences_received)
-	sheets_manager.fetch_sentences()
-
-
-func _on_sentences_received(loaded_sentences: Array):
-	if loaded_sentences.size() > 0:
-		sentences = loaded_sentences
-		print("[STTManager] Loaded sentences from Google Sheets:", sentences)
-	else:
-		print("[WARNING] No sentences from Google Sheets. Using backup file.")
-		load_sentences("res://sentence_data/sentences.txt")
-
-
-func load_sentences(file_path: String):
-	if not FileAccess.file_exists(file_path):
-		print("[STTManager] Sentences file not found:", file_path)
-		return
-
-	var file = FileAccess.open(file_path, FileAccess.READ)
-	if file == null:
-		print("[STTManager] Could not open file:", file_path)
-		return
-
-	sentences.clear()
-	while not file.eof_reached():
-		var line = file.get_line().strip_edges()
-		if line != "":
-			sentences.append(line)
-	file.close()
-
-	if sentences.is_empty():
-		print("[STTManager] No sentences loaded from file.")
-	else:
-		print("[STTManager] Loaded sentences from file:", sentences)
-
-
-func get_random_sentence() -> String:
-	if sentences.is_empty():
-		print("[STTManager] No sentences available.")
-		return "No sentences available."
-	var random_index = randi() % sentences.size()
-	return sentences[random_index]
-
-
-func start_speech_recognition(target_sentence: String, on_result_callback: Callable):
-	if not is_speech_available():
-		print("[STTManager] Speech not available.")
-		on_result_callback.call(false)
-		return
-
-	self.target_sentence = target_sentence.to_lower().strip_edges()
-	self.result_callback = on_result_callback
-
-	var speech_scene_path = "res://SpeechToText/SpeechToText.tscn"
-	if not FileAccess.file_exists(speech_scene_path):
-		print("[STTManager] Speech scene not found.")
-		on_result_callback.call(false)
-		return
-
-	get_tree().change_scene_to_file(speech_scene_path)
-
-	var current_scene = get_tree().current_scene
-	if current_scene and current_scene.has_method("start_speech_recognition"):
-		current_scene.start_speech_recognition(self.target_sentence, Callable(self, "_on_speech_result"))
-	else:
-		print("[STTManager] Speech scene missing required method.")
-		on_result_callback.call(false)
-
-
-func _validate_speech(recognized_text: String):
-	if recognized_text == target_sentence:
-		_handle_result(true)
-	else:
-		_handle_result(false)
-
-
-func _handle_result(success: bool):
-	emit_signal("speech_result", success)
-	if result_callback and result_callback.is_valid():
-		result_callback.call(success)

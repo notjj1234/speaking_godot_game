@@ -265,6 +265,7 @@ func _spawn_start_pad() -> void:
 	root.add_child(area)
 	add_child(root)
 	root.global_position = center
+	root.reset_physics_interpolation()
 	HordeArenaHelpers.add_glow(root, center, Vector2(64, 64))
 	_start_pad = root
 	_pad_pointer = GuidePointer.new()
@@ -664,7 +665,8 @@ func _enemy_count() -> int:
 	for child in _enemies.get_children():
 		if not is_instance_valid(child) or child.is_queued_for_deletion():
 			continue
-		if child is ItemPickup:
+		# Pickups and damage-number popups also live here; only enemies count.
+		if not (child is Enemy):
 			continue
 		alive += 1
 	return alive
@@ -698,6 +700,11 @@ func _collect_pickup(drop: ItemPickup) -> void:
 	if drop.has_meta("horde_collecting"):
 		return
 	drop.set_meta("horde_collecting", true)
+	if drop.item_data and drop.item_data.weapon_id != "":
+		# A weapon is unlocked and equipped, never bagged as a dead item. It is
+		# collected after a stage clear, so the boss fanfare already played.
+		drop._pick_up_weapon(drop.item_data.weapon_id, &"purchase")
+		return
 	var accepted := false
 	if drop.item_data and PlayerManager.INVENTORY_DATA:
 		accepted = PlayerManager.INVENTORY_DATA.add_item(drop.item_data)

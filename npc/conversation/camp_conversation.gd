@@ -9,7 +9,6 @@ extends Node
 
 enum Step { IDLE, ASK, OFFER, PRACTICE, ARMORY }
 
-signal line_changed(text: String)
 ## A conversation opened (npc_id is "fire" for the camp fire).
 signal started(npc_id: String)
 signal purchase_made(offer_id: String, paid: int)
@@ -39,6 +38,9 @@ var _line := ""
 var _offer_id := ""
 var _target := ""
 var _attempts := 0
+## True while a practice attempt awaits its web score; results arriving then
+## are dropped so one utterance never counts as two attempts.
+var _scoring := false
 var _clarify_index := 0
 var _listening := false
 var _audio_quieted_by_us := false
@@ -71,6 +73,7 @@ func _exit_tree() -> void:
 func start(npc_id: String, portrait: Texture, portrait_hframes: int, on_end: Callable) -> void:
 	if _active:
 		return
+	_scoring = false
 	var data := CampLines.npc(npc_id)
 	if data.is_empty():
 		print("❌ CampConversation: no lines for '%s'" % npc_id)
@@ -149,7 +152,7 @@ func pending_choice() -> String:
 
 ## The single entry for STT results, the typed fallback and tests.
 func submit_transcript(text: String) -> void:
-	if not _active:
+	if not _active or _scoring:
 		return
 	_end_listen()
 	_error_streak = 0
@@ -214,8 +217,9 @@ func leave() -> void:
 	_token += 1
 	var stt = _stt()
 	if stt:
-		if _listening:
-			stt.stop()
+		# Always: submit_transcript already cleared _listening, but the web
+		# recognizer is continuous and keeps running after a final result.
+		stt.stop()
 		if stt.listening_completed.is_connected(_on_listening_completed):
 			stt.listening_completed.disconnect(_on_listening_completed)
 		if stt.error.is_connected(_on_stt_error):
@@ -417,7 +421,9 @@ func _handle_practice(heard: String) -> void:
 	var score := -1.0
 	var passed := IntentMatcher.contains_phrase(heard, _target)
 	if not passed and _is_web():
+		_scoring = true
 		score = await _score_web_attempt()
+		_scoring = false
 		if token != _token or not _active or _step != Step.PRACTICE:
 			return
 		passed = score >= WEB_SCORE_PASS
@@ -482,7 +488,6 @@ func _say(text: String) -> void:
 		DialogSystem.hide_say_box()
 	_line = text
 	DialogSystem.set_conversation_line(text)
-	line_changed.emit(text)
 	if _step == Step.IDLE or _step == Step.PRACTICE:
 		# Practice has nothing to pick: the phrase to say is in the line.
 		DialogSystem.set_choices([], Callable())
@@ -573,7 +578,9 @@ func _handle_pending(heard: String) -> void:
 			matched = true
 			break
 	if not matched and _is_web():
+		_scoring = true
 		var score := await _score_web_attempt()
+		_scoring = false
 		if token != _token or not _active or _pending_choice != choice_id:
 			return
 		matched = score >= WEB_SCORE_PASS
