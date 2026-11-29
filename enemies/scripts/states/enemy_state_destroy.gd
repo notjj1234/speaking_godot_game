@@ -56,7 +56,7 @@ func physics(_delta: float) -> EnemyState:
 	return null
 	
 func _on_enemy_destroyed(hurt_box: HurtBox) -> void:
-	_damage_position = hurt_box.global_position
+	_damage_position = hurt_box.global_position if is_instance_valid(hurt_box) else enemy.challenge_hit_position
 	state_machine.change_state(self)
 	
 

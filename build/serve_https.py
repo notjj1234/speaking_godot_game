@@ -33,7 +33,9 @@ PORT = int(os.environ.get("PORT", "8443"))
 HOST = os.environ.get("HOST", "0.0.0.0")
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 CERT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "phone-certs")
-FALLBACK_CERT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web-certs")
+# A stalled client (a phone sitting on the certificate warning) may hold a
+# connection for at most this long.
+CONNECTION_TIMEOUT = 30
 # Extra mounts from the repo (besides the web build root):
 #   /extras/ -> web/extras/   vendored runtime assets (pronunciation spike model + JS)
 #   /tools/  -> tools/        standalone tool pages (pronunciation spike)
@@ -111,6 +113,17 @@ def _cert_names(cert_path: str) -> set[str]:
 	return names
 
 
+def _cert_constrained(cert_path: str) -> bool:
+	"""True when the cert carries the name constraints _CERT_CONFIG adds. Certs
+	made before they existed are regenerated rather than reused."""
+	try:
+		out = subprocess.run(["openssl", "x509", "-in", cert_path, "-noout", "-ext", "nameConstraints"],
+		                     capture_output=True, text=True, timeout=10)
+	except (OSError, subprocess.TimeoutExpired):
+		return False
+	return "Name Constraints" in out.stdout
+
+
 def _cert_unexpired(cert_path: str) -> bool:
 	try:
 		out = subprocess.run(["openssl", "x509", "-in", cert_path, "-noout", "-checkend", "0"],
@@ -120,6 +133,10 @@ def _cert_unexpired(cert_path: str) -> bool:
 		return False
 
 
+# The phone has to trust this cert as a root (iOS only lists CAs under
+# Certificate Trust Settings), so it is CA:TRUE. nameConstraints stops anyone
+# holding the key from vouching for real sites: certificates it issues are only
+# valid for localhost, *.local and private LAN addresses.
 _CERT_CONFIG = """[req]
 distinguished_name = dn
 x509_extensions = v3
@@ -134,6 +151,7 @@ basicConstraints = critical, CA:TRUE
 keyUsage = critical, keyCertSign, cRLSign, digitalSignature, keyEncipherment
 extendedKeyUsage = serverAuth
 subjectKeyIdentifier = hash
+nameConstraints = critical, permitted;DNS:localhost, permitted;DNS:.local, permitted;IP:127.0.0.0/255.0.0.0, permitted;IP:10.0.0.0/255.0.0.0, permitted;IP:172.16.0.0/255.240.0.0, permitted;IP:192.168.0.0/255.255.0.0
 
 [alt]
 {alt}
@@ -173,20 +191,16 @@ def _ensure_cert(names: set[str]) -> tuple[str, str, str]:
 	cert_path = os.path.join(CERT_DIR, "cert.pem")
 	key_path = os.path.join(CERT_DIR, "key.pem")
 	if (os.path.isfile(cert_path) and os.path.isfile(key_path)
-			and _cert_unexpired(cert_path) and names <= _cert_names(cert_path)):
+			and _cert_unexpired(cert_path) and _cert_constrained(cert_path)
+			and names <= _cert_names(cert_path)):
 		return cert_path, key_path, "reused"
 	try:
 		cert_path, key_path = _generate_cert(CERT_DIR, names)
 		return cert_path, key_path, "generated"
 	except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
-		print(f"⚠️  Could not generate a phone certificate ({exc}).", file=sys.stderr)
-	fallback_cert = os.path.join(FALLBACK_CERT_DIR, "cert.pem")
-	fallback_key = os.path.join(FALLBACK_CERT_DIR, "key.pem")
-	if os.path.isfile(fallback_cert) and os.path.isfile(fallback_key):
-		print("⚠️  Falling back to build/web-certs/ — it does not name your LAN IP, so\n"
-		      "    the phone will show a certificate error. Tap through it.", file=sys.stderr)
-		return fallback_cert, fallback_key, "fallback"
-	print(f"❌ No usable certificate. Expected {cert_path} or {fallback_cert}.", file=sys.stderr)
+		print(f"❌ Could not generate a phone certificate ({exc}). It needs `openssl` on PATH.\n"
+		      "   On this Mac alone, use plain HTTP instead: python3 tools/web/play_in_browser.py",
+		      file=sys.stderr)
 	raise SystemExit(1)
 
 
@@ -226,14 +240,32 @@ def mount_path(folder: str, url_tail: str) -> str:
 	return full
 
 
+class _QuietTLSServer(http.server.ThreadingHTTPServer):
+	"""Phones routinely drop or stall a TLS handshake (certificate warning,
+	preconnects); those are expected and not worth a traceback."""
+
+	def handle_error(self, request, client_address) -> None:
+		if isinstance(sys.exc_info()[1], (ssl.SSLError, ConnectionError, TimeoutError)):
+			return
+		super().handle_error(request, client_address)
+
+
 class MountedHandler(http.server.SimpleHTTPRequestHandler):
 	"""Serve the web build, the certificate, and repo folders at /extras/ and /tools/."""
+
+	timeout = CONNECTION_TIMEOUT
 
 	extensions_map = {
 		**http.server.SimpleHTTPRequestHandler.extensions_map,
 		".wasm": "application/wasm",
 		".pck": "application/octet-stream",
 	}
+
+	def setup(self) -> None:
+		super().setup()  # applies `timeout` to the socket
+		# The handshake runs here, on this connection's own thread, not inside
+		# accept() where one stalled phone would block every other request.
+		self.connection.do_handshake()
 
 	def do_GET(self) -> None:  # noqa: N802 - stdlib naming
 		path = self.path.split("?", 1)[0].split("#", 1)[0]
@@ -268,7 +300,7 @@ def _print_help(ips: list[str], mdns: str | None, cert_path: str, note: str) -> 
 	lan = ips[0] if ips else None
 	base = f"https://{lan}:{PORT}" if lan else None
 	rel_cert = os.path.relpath(cert_path, REPO_ROOT)
-	label = {"generated": "newly generated", "reused": "reused", "fallback": "fallback"}.get(note, note)
+	label = {"generated": "newly generated", "reused": "reused"}.get(note, note)
 	names = ", ".join(sorted(n.split(":", 1)[1] for n in _cert_names(cert_path)))
 
 	print("\nServing the Godot web build over HTTPS")
@@ -327,10 +359,10 @@ def main() -> int:
 
 	os.chdir(ROOT)
 	socketserver.TCPServer.allow_reuse_address = True
-	httpd = http.server.ThreadingHTTPServer((HOST, PORT), MountedHandler)
+	httpd = _QuietTLSServer((HOST, PORT), MountedHandler)
 	context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 	context.load_cert_chain(certfile=cert_path, keyfile=key_path)
-	httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
+	httpd.socket = context.wrap_socket(httpd.socket, server_side=True, do_handshake_on_connect=False)
 
 	_print_help(ips, mdns, cert_path, note)
 	threading.Timer(1.0, lambda: print(_self_test(ips) + "\n", flush=True)).start()

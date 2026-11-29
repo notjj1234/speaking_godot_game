@@ -3,7 +3,6 @@ extends Node
 const SAVE_PATH = "user://"
 
 signal game_loaded
-signal game_saved
 
 var current_save: Dictionary = {
 	scene_path = "",
@@ -76,24 +75,38 @@ func save_game() -> void:
 		return
 	var save_json = JSON.stringify(current_save)
 	file.store_line(save_json)
-	game_saved.emit()
 
 
-func load_game() -> void:
+## True when load_game() would actually start loading. Callers that wait for
+## the level load must check this first, or they wait forever on a bad save.
+func can_load() -> bool:
+	return not _read_loadable_save().is_empty()
+
+
+## The save as a Dictionary, or {} when it is missing, unreadable, corrupt or
+## has no scene/player data.
+func _read_loadable_save() -> Dictionary:
 	if not has_save():
 		print("❌ SaveManager: No save file found")
-		return
+		return {}
 	var file := FileAccess.open(SAVE_PATH + "save.sav", FileAccess.READ)
 	if file == null:
 		print("❌ SaveManager: Failed to open save file for reading")
-		return
+		return {}
 	var json := JSON.new()
 	if json.parse(file.get_line()) != OK or not (json.get_data() is Dictionary):
 		print("❌ SaveManager: save file is corrupt — not loading")
-		return
+		return {}
 	var save_dict: Dictionary = json.get_data()
 	if str(save_dict.get("scene_path", "")).is_empty() or not (save_dict.get("player") is Dictionary):
 		print("❌ SaveManager: save has no scene or player data (reset save?) — not loading")
+		return {}
+	return save_dict
+
+
+func load_game() -> void:
+	var save_dict := _read_loadable_save()
+	if save_dict.is_empty():
 		return
 	current_save = save_dict
 
@@ -197,4 +210,3 @@ func reset_save() -> void:
 		wipe.store_line(JSON.stringify(current_save))
 		wipe.close()
 	print("✅ SaveManager: save reset.")
-	game_saved.emit()

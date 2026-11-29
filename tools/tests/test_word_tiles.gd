@@ -82,6 +82,7 @@ func _test_dev_mode_switch() -> void:
 	_check("dev flag from the URL: ?dev=1", SettingsManager.dev_flag_from_query("?dev=1") == 1)
 	_check("dev flag from the URL: ?dev=0", SettingsManager.dev_flag_from_query("?x=2&dev=0") == 0)
 	_check("dev flag from the URL: absent", SettingsManager.dev_flag_from_query("?x=2") == -1)
+	_check("dev flag from the URL: ?dev=false is off", SettingsManager.dev_flag_from_query("?dev=false") == 0)
 
 
 func _test_no_stt_offers_tiles(killer: HurtBox) -> void:

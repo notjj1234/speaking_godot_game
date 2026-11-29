@@ -2,7 +2,6 @@
 
 extends Node
 
-signal word_list_updated  
 
 var spoken_words: Dictionary = {}
 var last_added_word: String = ""
@@ -51,8 +50,6 @@ func _ready() -> void:
 
 	# Sheets can overwrite local data if/when the request succeeds
 	fetch_words_and_sentences()
-
-	emit_signal("word_list_updated")
 
 # ✅ Fetch words and sentences from Google Sheets
 func fetch_words_and_sentences():
@@ -308,8 +305,6 @@ func add_spoken_word(word: String) -> bool:
 
 	print("✅ Updated word list:", spoken_words)
 
-	emit_signal("word_list_updated")  
-	print("✅ Emitted word_list_updated signal")
 
 	var progress := get_node_or_null("/root/ProgressTracker")
 	if progress and progress.has_method("record_phrase"):
@@ -323,20 +318,11 @@ func add_spoken_word(word: String) -> bool:
 
 	return true  
 
-func get_word_list() -> String:
-	if spoken_words.is_empty():
-		return "No words recorded."
-
-	var word_list = ""
-	for word in spoken_words.keys():
-		word_list += word + ": " + str(spoken_words[word]) + "\n"
-	return word_list
 
 func clear_word_list() -> void:
 	spoken_words.clear()
 	last_added_word = ""
 	last_add_time = 0
-	emit_signal("word_list_updated")
 	print("✅ Word list cleared.")
 
 # ✅ Save word to Google Sheets with device ID and name

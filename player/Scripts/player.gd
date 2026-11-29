@@ -256,6 +256,3 @@ func refresh_weapon() -> void:
 	weapon_rig.carry(anim_direction())
 
 
-## Old name, kept for callers that still use it.
-func refresh_weapon_sprite() -> void:
-	refresh_weapon()

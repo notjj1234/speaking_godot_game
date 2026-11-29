@@ -11,7 +11,6 @@ signal hidden
 @onready var button_save: Button = %Button_Save
 @onready var button_load: Button = %Button_Load
 @onready var button_main_menu: Button = %Button_MainMenu
-@onready var color_rect: ColorRect = $Control/ColorRect
 @onready var journal_button: Button = %JournalButton
 @onready var close_icon: TouchScreenButton = $Control/CloseIcon
 @onready var item_grid: GridContainer = $Control/MenuRoot/Center/MenuCard/Card/Columns/LeftColumn/PanelContainer/GridContainer
@@ -307,6 +306,8 @@ func hide_pause_menu(unpause: bool = true) -> void:
 	_close_load_confirm()
 	if _settings_node:
 		_settings_node.hide_settings()
+	# The menu's own volume sliders and Mute only change values in memory.
+	SettingsManager.save_settings()
 	UiInputRouter.pop_layer(input_layer)
 	input_layer = 0
 	if unpause:
@@ -541,6 +542,8 @@ func _make_confirm_button(text: String) -> Button:
 
 func _do_load_game() -> void:
 	print("[DEBUG] Load game triggered.")
+	if not SaveManager.can_load():
+		return
 	SaveManager.load_game()
 	await LevelManager.level_load_started
 	hide_pause_menu(false)

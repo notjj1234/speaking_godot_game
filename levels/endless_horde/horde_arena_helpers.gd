@@ -106,6 +106,7 @@ static func add_glow(parent: Node, center: Vector2, size: Vector2) -> PatchGlow:
 	glow.size = size
 	parent.add_child(glow)
 	glow.global_position = center
+	glow.reset_physics_interpolation()
 	return glow
 
 

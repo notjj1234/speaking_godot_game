@@ -72,8 +72,6 @@ var dying: bool = false
 var player: Player
 var invulnerable: bool = false
 var practice_dummy: bool = false
-var _tts_said_on_spawn: bool = false
-var _tts_said_on_damage: bool = false
 
 ## Boss stages (HordeCurve.boss_for_stage). 0 phases = a normal enemy. Each
 ## phase is one bar of max_hp ending in a speech challenge; only the last
@@ -102,6 +100,9 @@ var minion_sheet: String = ""
 var minion_chase: bool = false
 
 var challenge_hurt_box: HurtBox  # Store the hurt_box during the speech challenge
+## Where the killing hit landed; the box itself may be freed by the time the
+## challenge is passed (a staff bolt frees itself on impact).
+var challenge_hit_position: Vector2
 var _last_partial_match: String = ""
 ## Speech challenge: failed attempts allowed before the enemy is restored to full HP.
 const MAX_CHALLENGE_TRIES := 3
@@ -161,7 +162,6 @@ func _ready() -> void:
 	if tts and tts.is_available():
 		var announce := _spawn_announce_name()
 		if not announce.is_empty():
-			_tts_said_on_spawn = true
 			tts.speak(announce)
 
 func _process(_delta): pass
@@ -572,9 +572,6 @@ func _advance_boss_phase() -> void:
 		sfx.play(&"phase")
 	if player_hud:
 		player_hud.show_notice("%s hit! Phase %d/%d" % [boss_name, boss_phase + 1, boss_phases])
-	var ranged := get_node_or_null("EnemyStateMachine/Ranged") as BossRangedAttack
-	if ranged:
-		ranged.reset()
 	for key in _boss_tune:
 		var parts := str(key).split("/")
 		if parts.size() != 2:
@@ -582,6 +579,10 @@ func _advance_boss_phase() -> void:
 		var state := get_node_or_null("EnemyStateMachine/" + parts[0])
 		if state and state.get(parts[1]) != null:
 			state.set(parts[1], float(state.get(parts[1])) * float(_boss_tune[key]))
+	# After the tune: reset() starts the first volley on the new phase's cooldown.
+	var ranged := get_node_or_null("EnemyStateMachine/Ranged") as BossRangedAttack
+	if ranged:
+		ranged.reset()
 	if _boss_adds > 0:
 		splits_on_destroy = true
 		split_count = _boss_adds
@@ -645,6 +646,7 @@ func _take_damage(hurt_box: HurtBox) -> void:
 # Start the speech challenge
 func _start_speech_challenge(target_sentence: String, hurt_box: HurtBox) -> void:
 	challenge_hurt_box = hurt_box  # Store hurt_box for later use
+	challenge_hit_position = hurt_box.global_position
 	_last_partial_match = ""
 	_stt_error_streak = 0
 	challenge_tries_left = MAX_CHALLENGE_TRIES
@@ -755,7 +757,7 @@ func _on_speech_result(success: bool, score: int = -1) -> void:
 			var progress := get_node_or_null("/root/ProgressTracker")
 			if progress and progress.has_method("record_kill"):
 				progress.record_kill(_progress_kill_kind())
-			enemy_destroyed.emit(challenge_hurt_box)
+			enemy_destroyed.emit(challenge_hurt_box if is_instance_valid(challenge_hurt_box) else null)
 
 		if _tile_pass:
 			print("✅ Won by a word tile (not logged as spoken).")

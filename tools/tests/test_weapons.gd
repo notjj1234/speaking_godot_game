@@ -7,6 +7,7 @@ extends Node2D
 const FakeStt := preload("res://tools/tests/fake_stt_provider.gd")
 const SWORD_ITEM := "res://items/sword.tres"
 const ORDER := ["stick", "sword", "spear", "axe", "staff", "hammer"]
+const SLIME := "res://enemies/slime/slime.tscn"
 
 var passes := 0
 var failures := 0
@@ -40,6 +41,9 @@ func _ready() -> void:
 	_test_manager()
 	_test_save()
 	await _test_rig()
+	_test_hand_follow()
+	await _test_staff()
+	await _test_kill_each_weapon()
 	_test_sheet()
 	await _test_smith()
 	await _test_drops()
@@ -164,6 +168,136 @@ func _test_rig() -> void:
 	player.state_machine.current_state = keep
 	_fresh_armory()
 	player.refresh_weapon()
+
+
+## While swinging, the grip sits in his fist for every attack frame.
+func _test_hand_follow() -> void:
+	var player: Player = PlayerManager.player
+	var rig: PlayerWeapon = player.weapon_rig
+	var sword := WeaponCatalog.get_weapon("sword")
+	var frames := {"down": [21, 22, 23], "up": [24, 25, 26], "side": [27, 28, 29]}
+	var bad: Array = []
+	for dir in frames:
+		rig.swing(dir, sword, 10.0)
+		for f in frames[dir]:
+			player.sprite.frame = f
+			rig._pose_at(0.5)
+			if not rig.pivot.position.is_equal_approx(PlayerWeapon.HAND_BY_FRAME[f]):
+				bad.append("%d: %s" % [f, rig.pivot.position])
+	_check("hand: the weapon pivots on the glove in every attack frame", bad.is_empty(), str(bad))
+	_check("hand: the grip pixel is on the pivot", rig.held.position.is_equal_approx(-sword.grip), str(rig.held.position))
+	rig._swing_len = 0.0
+	player.sprite.frame = 0
+	player.refresh_weapon()
+
+
+func _wait(sec: float) -> void:
+	await get_tree().create_timer(sec, true, false, true).timeout
+
+
+func _bolts() -> Array:
+	return get_tree().get_nodes_in_group(PlayerBolt.BOLT_GROUP)
+
+
+## The Magic staff casts a bolt instead of swinging a hit circle.
+func _test_staff() -> void:
+	var player: Player = PlayerManager.player
+	var staff := WeaponCatalog.get_weapon("staff")
+	_check("staff: is a ranged (cast) weapon", staff.style == WeaponData.Style.CAST
+		and staff.projectile_speed > 0.0 and staff.projectile_range > 0.0)
+	PlayerManager.unlock_weapon("staff")
+	PlayerManager.equip_weapon("staff")
+	player.global_position = Vector2(2000, 2000)
+	player.cardinal_direction = Vector2.RIGHT
+	player.refresh_weapon()
+	var hurt: HurtBox = player.get_node("Sprite2D/AttackHurtBox")
+
+	# No target: straight ahead, then gone within its lifetime.
+	player.attack_with_animation()
+	await _wait(0.12)
+	_check("staff: no melee hit circle", not hurt.monitoring)
+	var bolts := _bolts()
+	_check("staff: an attack casts one bolt", bolts.size() == 1, str(bolts.size()))
+	if bolts.size() == 1:
+		var b: PlayerBolt = bolts[0]
+		var start := b.global_position
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var moved := b.global_position - start if is_instance_valid(b) else Vector2.ZERO
+		_check("staff: with nothing to aim at it flies the way he faces",
+			moved.x > 0.0 and absf(moved.y) < 0.01, str(moved))
+	await _wait(staff.projectile_range / staff.projectile_speed + 0.2)
+	_check("staff: a missed bolt expires", _bolts().is_empty(), str(_bolts().size()))
+	await _wait(0.4)
+
+	# A target off-axis but inside the cone: aim assist bends the bolt to it.
+	var e: Enemy = load(SLIME).instantiate()
+	e.hp = 20
+	add_child(e)
+	e.global_position = player.global_position + Vector2(90, 40)
+	e.make_training_target()
+	await get_tree().physics_frame
+	var hp_before := e.hp
+	player.attack_with_animation()
+	await _wait(0.8)
+	_check("staff: the bolt aims at and hurts an enemy off to the side", e.hp < hp_before,
+		"%d -> %d" % [hp_before, e.hp])
+	_check("staff: the bolt is gone after one hit", _bolts().is_empty(), str(_bolts().size()))
+	e.queue_free()
+	_fresh_armory()
+	player.cardinal_direction = Vector2.DOWN
+	player.refresh_weapon()
+	await _frames()
+
+
+## Every weapon's kill ends in the death animation once the challenge is
+## passed, even when the hurt box that landed it (a staff bolt) is long gone.
+func _test_kill_each_weapon() -> void:
+	var player: Player = PlayerManager.player
+	var wt := get_node("/root/WordTracker")
+	var saved_provider: SttProvider = STTManager.provider
+	var fake = FakeStt.new()
+	STTManager.provider = fake
+	for id in ORDER:
+		var w := WeaponCatalog.get_weapon(id)
+		PlayerManager.unlock_weapon(id)
+		PlayerManager.equip_weapon(id)
+		player.global_position = Vector2(2000, 2000)
+		player.cardinal_direction = Vector2.RIGHT
+		player.refresh_weapon()
+		var e: Enemy = load(SLIME).instantiate()
+		e.hp = 1
+		add_child(e)
+		if w.style == WeaponData.Style.CAST:
+			e.global_position = player.global_position + Vector2(90, 40)
+		else:
+			# Its HitBox circle sits 6 px (scaled) above its feet.
+			var reach := State_Attack.BASE_REACH + w.reach_bonus
+			e.global_position = player.sprite.global_position + Vector2(reach, 6.0 * e.body_scale)
+		e.make_training_target()
+		await get_tree().physics_frame
+		player.attack_with_animation()
+		await _wait(0.8)
+		var started: bool = wt.speech_challenge_active
+		_check("kill (%s): the last hit starts a challenge" % id, started, "hp %d" % e.hp)
+		if started:
+			STTManager.listening_completed.emit(PlayerHud.target_sentence)
+			await _wait(1.5)
+		var gone := not is_instance_valid(e) or e.dying
+		_check("kill (%s): passing it destroys the enemy" % id, gone,
+			"hp %d" % (e.hp if is_instance_valid(e) else -1))
+		_check("kill (%s): no bolt left over" % id, _bolts().is_empty(), str(_bolts().size()))
+		get_tree().paused = false
+		wt.speech_challenge_active = false
+		if is_instance_valid(e):
+			e.queue_free()
+		await _wait(0.6)
+	STTManager.provider = saved_provider
+	fake.free()
+	_fresh_armory()
+	player.cardinal_direction = Vector2.DOWN
+	player.refresh_weapon()
+	await _frames()
 
 
 func _test_sheet() -> void:

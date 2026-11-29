@@ -120,6 +120,8 @@ func hide_settings() -> void:
 	visible = false
 	UiInputRouter.pop_layer(_input_layer)
 	_input_layer = 0
+	# The setters only change values; persist them once on close.
+	SettingsManager.save_settings()
 	closed.emit()
 
 

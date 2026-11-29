@@ -304,10 +304,6 @@ func _on_mic_tapped() -> void:
 	_set_microphone_enabled(want_on)
 
 
-func _toggle_microphone() -> void:
-	_set_microphone_enabled(not mic_enabled)
-
-
 func _set_microphone_enabled(want_on: bool) -> void:
 	if _challenge_mic_active:
 		print("Mic toggle ignored during speech challenge.")
@@ -566,6 +562,9 @@ func end_challenge_mic() -> void:
 		_start_listening()
 		_set_voice_banner_listening(_voice_only_mode)
 	else:
+		# Whoever ran the challenge or talk may have left a continuous web
+		# recognizer running; Mic Off must mean off.
+		_stop_listening()
 		_set_voice_banner_listening(false)
 
 func _on_stt_error(error_code) -> void:
@@ -583,7 +582,9 @@ func _force_mic_restart() -> void:
 		print("Forcing microphone restart...")
 		_stop_listening()
 		await get_tree().create_timer(0.5).timeout
-		_start_listening()
+		# The player may have switched the mic off, or a challenge started.
+		if mic_enabled and not _challenge_mic_active:
+			_start_listening()
 
 func _update_mic_ui() -> void:
 	print("Updating UI. Mic Enabled: ", mic_enabled)
@@ -640,7 +641,7 @@ func _sync_hud_mic_indicator() -> void:
 		player_hud.set_mic_state(true)
 
 func _on_listening_completed(transcription: String) -> void:
-	if _challenge_mic_active:
+	if _challenge_mic_active or not mic_enabled:
 		return
 	print("Mic transcription received: ", transcription)
 	if player_hud:

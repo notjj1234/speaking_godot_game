@@ -4,7 +4,8 @@ extends Resource
 ## how it fights. Add a weapon = one .tres in items/weapons/ (listed in
 ## WeaponCatalog.IDS) + one 16x32 sprite (blade/head up, grip low).
 
-enum Style { SLASH, THRUST, CHOP }
+## CAST (ranged) is last so the ints stored in existing .tres files keep their meaning.
+enum Style { SLASH, THRUST, CHOP, CAST }
 
 @export var id: String = ""
 @export var display_name: String = ""
@@ -17,6 +18,9 @@ enum Style { SLASH, THRUST, CHOP }
 ## Seconds per swing; the body's attack frames are sped up or slowed to match.
 @export var swing_time: float = 0.3
 @export var style: Style = Style.SLASH
+## CAST only: the bolt's speed (px/s) and how far it flies (px).
+@export var projectile_speed: float = 0.0
+@export var projectile_range: float = 0.0
 ## Tint of the white swoosh arc (alpha 0 hides it).
 @export var trail_color: Color = Color(1, 1, 1, 1)
 @export var sparkles: bool = false

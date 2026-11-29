@@ -16,6 +16,8 @@ var attacking: bool = false
 
 ## Distance from the body to the hit circle with no weapon reach.
 const BASE_REACH := 17.0
+## A cast bends towards the nearest enemy within this angle of his facing.
+const AIM_ASSIST_DEG := 45.0
 
 
 func enter() -> void:
@@ -27,9 +29,11 @@ func enter() -> void:
 	animation_player.play("attack_" + dir, -1, speed)
 	player.refresh_weapon()
 	player.weapon_rig.swing(dir, weapon, weapon.swing_time)
-	attack_anim.play("attack_" + dir, -1, speed)
-	attack_anim.get_parent().modulate = weapon.trail_color
-	_place_hurt_box(dir, weapon)
+	var casting := weapon.style == WeaponData.Style.CAST
+	if not casting:
+		attack_anim.play("attack_" + dir, -1, speed)
+		attack_anim.get_parent().modulate = weapon.trail_color
+		_place_hurt_box(dir, weapon)
 	animation_player.animation_finished.connect(end_attack)
 	
 	audio.stream = attack_sound
@@ -39,7 +43,9 @@ func enter() -> void:
 	attacking = true
 	
 	await get_tree().create_timer(0.075).timeout
-	if attacking:
+	if attacking and casting:
+		_cast_bolt(weapon)
+	elif attacking:
 		hurt_box.damage = PlayerManager.roll_attack_damage()
 		hurt_box.was_crit = PlayerManager.last_attack_was_crit
 		hurt_box.monitoring = true
@@ -58,6 +64,49 @@ func _place_hurt_box(dir: String, weapon: WeaponData) -> void:
 	var shape := hurt_box.get_child(0) as CollisionShape2D
 	if shape and shape.shape is CircleShape2D:
 		(shape.shape as CircleShape2D).radius = weapon.hit_radius
+
+
+## The staff's ranged shot: one bolt from the staff's head, aimed by
+## _aim_direction. Lives in the level so it keeps flying after the swing.
+func _cast_bolt(weapon: WeaponData) -> void:
+	var level := player.get_parent()
+	if level == null or weapon.projectile_speed <= 0.0:
+		return
+	var from := player.weapon_rig.tip_global_position()
+	var dir := _aim_direction(from, player.cardinal_direction, weapon.projectile_range)
+	var bolt := PlayerBolt.new()
+	bolt.setup_bolt(dir, weapon.projectile_speed, PlayerManager.roll_attack_damage(),
+		PlayerManager.last_attack_was_crit, weapon.projectile_range / weapon.projectile_speed, weapon.trail_color)
+	level.add_child(bolt)
+	bolt.global_position = from
+	# Physics interpolation would otherwise draw it sliding in from the origin.
+	bolt.reset_physics_interpolation()
+
+
+## Straight along `facing`, unless a live enemy is within `max_range` and
+## AIM_ASSIST_DEG of it: then from `from` at the nearest such enemy's HitBox.
+## Range and cone are judged from his body, not the staff's head, which
+## already sits well forward of him.
+func _aim_direction(from: Vector2, facing: Vector2, max_range: float) -> Vector2:
+	var body := player.sprite.global_position
+	var best_dir := facing.normalized()
+	var best_dist := max_range
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as Enemy
+		if enemy == null or enemy.hp <= 0:
+			continue
+		var target := enemy.global_position
+		if enemy.hit_box:
+			target = enemy.hit_box.global_position
+		var to := target - body
+		var dist := to.length()
+		if dist <= 0.0 or dist > best_dist:
+			continue
+		if rad_to_deg(absf(facing.angle_to(to))) > AIM_ASSIST_DEG:
+			continue
+		best_dist = dist
+		best_dir = (target - from).normalized()
+	return best_dir
 
 
 func exit() -> void:
