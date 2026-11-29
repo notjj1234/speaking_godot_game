@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LookOption" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hazel"
+display_name = "Hazel"
+category = "eyes"
+colors = PackedColorArray(0.541176, 0.478431, 0.164706, 1)

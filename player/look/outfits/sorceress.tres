@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LookOutfit" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_outfit.gd" id="1"]
+[ext_resource type="Texture2D" path="res://player/Sprites/look/icon_outfit_sorceress.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "sorceress"
+display_name = "Sorceress"
+gender = "girl"
+icon = ExtResource("2")
+look = {"body": "girl", "style": "hime", "bottom": "long_skirt", "hat": "witch", "cape": "purple", "shirt": "lilac", "pants": "plum", "boots": "black", "gloves": "purple", "metal": "emerald", "neck": "choker", "face": "star", "back": "none"}

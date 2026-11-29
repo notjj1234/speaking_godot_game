@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LookOutfit" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_outfit.gd" id="1"]
+[ext_resource type="Texture2D" path="res://player/Sprites/look/icon_outfit_barbarian.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "barbarian"
+display_name = "Barbarian"
+gender = "boy"
+icon = ExtResource("2")
+look = {"body": "boy", "style": "buzz", "bottom": "rolled", "hat": "viking", "face": "warpaint", "cape": "brown", "shirt": "charcoal", "pants": "brown", "boots": "brown", "gloves": "brown", "metal": "copper", "neck": "none", "back": "shield"}

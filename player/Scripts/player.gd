@@ -28,7 +28,16 @@ func _ready() -> void:
 	hit_box.damaged.connect(_take_damage)
 	PlayerManager.weapon_changed.connect(func(_id: String) -> void: refresh_weapon())
 	refresh_weapon()
+	PlayerManager.appearance_changed.connect(refresh_look)
+	refresh_look()
 	update_hp(99)  # Initialize HUD with current HP
+
+
+## Dress him in PlayerManager.appearance (hair, clothes, hat...).
+func refresh_look() -> void:
+	var look := sprite.get_node_or_null("Look") as PlayerLook
+	if look:
+		look.apply(PlayerManager.appearance)
 
 func _process(_delta: float) -> void:
 	if PlayerManager.dialog_open:

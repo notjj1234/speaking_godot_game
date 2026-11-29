@@ -182,6 +182,19 @@ static func boss_reward_gems(stage: int) -> int:
 	return BOSS_REWARD_BASE + BOSS_REWARD_STEP * maxi(int(stage / BOSS_EVERY) - 1, 0)
 
 
+## Every 5th stage clear drops a bonus chest in the arena (boss stages pay out
+## with the boss chest at camp instead).
+const BONUS_CHEST_EVERY := 5
+
+
+static func is_bonus_chest_stage(stage: int) -> bool:
+	return stage > 0 and stage % BONUS_CHEST_EVERY == 0 and not is_boss_stage(stage)
+
+
+static func bonus_chest_gems(stage: int) -> int:
+	return 3 + int(stage / 10)
+
+
 static func band_for_stage(stage: int) -> int:
 	if stage <= 2:
 		return 0

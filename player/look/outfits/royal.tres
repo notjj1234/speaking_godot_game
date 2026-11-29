@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="LookOutfit" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_outfit.gd" id="1"]
+[ext_resource type="Texture2D" path="res://player/Sprites/look/icon_outfit_royal.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "royal"
+display_name = "Royal"
+icon = ExtResource("2")
+look = {"hat": "crown", "cape": "red", "shirt": "sun", "pants": "white", "boots": "white", "gloves": "white", "metal": "gold", "neck": "necklace", "face": "none", "back": "none"}

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LookOption" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "red"
+display_name = "Red"
+category = "hair"
+colors = PackedColorArray(0.231373, 0.015686, 0.015686, 1, 0.45098, 0.054902, 0.113725, 1, 0.639216, 0.039216, 0.039216, 1, 0.67451, 0.196078, 0.196078, 1, 0.85098, 0.341176, 0.388235, 1, 0.921569, 0.556863, 0.592157, 1)

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LookOption" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gold"
+display_name = "Gold"
+category = "metal"
+colors = PackedColorArray(0.87451, 0.443137, 0.14902, 1, 0.933333, 0.709804, 0.184314, 1, 0.984314, 0.94902, 0.211765, 1)

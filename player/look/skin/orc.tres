@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LookOption" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "orc"
+display_name = "Orc Green"
+category = "skin"
+colors = PackedColorArray(0.305882, 0.541176, 0.227451, 1, 0.431373, 0.666667, 0.305882, 1, 0.596078, 0.8, 0.431373, 1, 0.164706, 0.290196, 0.101961, 1, 0.243137, 0.431373, 0.164706, 1)

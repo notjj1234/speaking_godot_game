@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="LookOutfit" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_outfit.gd" id="1"]
+[ext_resource type="Texture2D" path="res://player/Sprites/look/icon_outfit_vampire.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "vampire"
+display_name = "Vampire"
+icon = ExtResource("2")
+look = {"hat": "none", "back": "bat", "cape": "black", "shirt": "red", "pants": "black", "boots": "black", "gloves": "black", "hair": "black", "neck": "medal", "face": "none"}

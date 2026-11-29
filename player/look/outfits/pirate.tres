@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="LookOutfit" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_outfit.gd" id="1"]
+[ext_resource type="Texture2D" path="res://player/Sprites/look/icon_outfit_pirate.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "pirate"
+display_name = "Pirate"
+icon = ExtResource("2")
+look = {"hat": "pirate", "face": "eyepatch", "cape": "red", "shirt": "white", "pants": "black", "boots": "black", "gloves": "brown", "metal": "gold", "neck": "none", "back": "none"}

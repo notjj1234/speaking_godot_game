@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LookOption" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "olive"
+display_name = "Olive"
+category = "skin"
+colors = PackedColorArray(0.752941, 0.541176, 0.345098, 1, 0.847059, 0.658824, 0.439216, 1, 0.92549, 0.784314, 0.564706, 1, 0.431373, 0.227451, 0.078431, 1, 0.690196, 0.313725, 0.227451, 1)

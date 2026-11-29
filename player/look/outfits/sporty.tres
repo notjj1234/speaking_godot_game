@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LookOutfit" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_outfit.gd" id="1"]
+[ext_resource type="Texture2D" path="res://player/Sprites/look/icon_outfit_sporty.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "sporty"
+display_name = "Sporty"
+gender = "boy"
+icon = ExtResource("2")
+look = {"body": "boy", "style": "short", "bottom": "cargo", "hat": "backcap", "face": "plaster", "cape": "orange", "shirt": "white", "pants": "sand", "boots": "white", "gloves": "white", "metal": "silver", "neck": "none", "back": "backpack"}

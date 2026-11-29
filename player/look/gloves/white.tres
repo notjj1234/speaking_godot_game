@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LookOption" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "white"
+display_name = "White"
+category = "gloves"
+colors = PackedColorArray(0.541176, 0.564706, 0.603922, 1, 0.721569, 0.745098, 0.784314, 1, 0.933333, 0.94902, 0.964706, 1)

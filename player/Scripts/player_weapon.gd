@@ -136,9 +136,11 @@ func _pose_at(t: float) -> void:
 ## Where his fist is now: read from the body frame being drawn.
 func hand_position() -> Vector2:
 	var body := get_parent() as Sprite2D
-	if body and HAND_BY_FRAME.has(body.frame):
-		return HAND_BY_FRAME[body.frame]
-	return HAND.get(_dir, HAND["down"])
+	var hand: Vector2 = HAND_BY_FRAME[body.frame] if body and HAND_BY_FRAME.has(body.frame) else HAND.get(_dir, HAND["down"])
+	# The girl's body is narrower: her fist sits closer to the middle.
+	if body and LookCatalog.is_girl(PlayerManager.appearance):
+		hand.x += LookCatalog.girl_shift_x(body.frame, 32.0 + hand.x)
+	return hand
 
 
 ## The weapon's head (top of its sprite) in global space; a cast fires from here.

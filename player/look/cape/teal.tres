@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LookOption" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "teal"
+display_name = "Teal"
+category = "cape"
+colors = PackedColorArray(0.117647, 0.203922, 0.211765, 1, 0.133333, 0.376471, 0.368627, 1, 0.184314, 0.603922, 0.572549, 1)

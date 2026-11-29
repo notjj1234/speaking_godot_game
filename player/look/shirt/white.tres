@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LookOption" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "white"
+display_name = "White"
+category = "shirt"
+colors = PackedColorArray(0.533333, 0.580392, 0.603922, 1, 0.607843, 0.678431, 0.717647, 1, 0.780392, 0.819608, 0.843137, 1, 1, 1, 1, 1)

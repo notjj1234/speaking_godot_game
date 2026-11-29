@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LookOutfit" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_outfit.gd" id="1"]
+[ext_resource type="Texture2D" path="res://player/Sprites/look/icon_outfit_idol.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "idol"
+display_name = "Idol"
+gender = "girl"
+icon = ExtResource("2")
+look = {"body": "girl", "style": "twin_long", "bottom": "tutu", "hat": "bow", "cape": "pink", "shirt": "white", "pants": "plum", "boots": "white", "gloves": "white", "metal": "ruby", "neck": "choker", "face": "hearts", "back": "bigbow"}

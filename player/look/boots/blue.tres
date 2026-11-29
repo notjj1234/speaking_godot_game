@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LookOption" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_option.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "blue"
+display_name = "Blue"
+category = "boots"
+colors = PackedColorArray(0.109804, 0.164706, 0.290196, 1, 0.172549, 0.266667, 0.454902, 1, 0.352941, 0.486275, 0.690196, 1)

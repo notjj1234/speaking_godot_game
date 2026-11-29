@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="LookOutfit" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://player/look/look_outfit.gd" id="1"]
+[ext_resource type="Texture2D" path="res://player/Sprites/look/icon_outfit_kitty.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "kitty"
+display_name = "Kitty"
+icon = ExtResource("2")
+look = {"hat": "cat", "neck": "bell", "cape": "pink", "shirt": "rose", "pants": "plum", "boots": "pink", "gloves": "pink", "face": "freckles", "back": "none"}
