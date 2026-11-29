@@ -89,9 +89,37 @@ func _test_bank() -> void:
 			dup.append("%s = %s" % [id, seen[hashes[id]]])
 		seen[hashes[id]] = id
 	_check("bank: every weapon, kind and body sounds different", dup.is_empty(), str(dup))
+	# The hero's voice is clearly heard over her own swing (players found it faint).
+	for b in BODIES:
+		for e in ["attack", "hurt", "death"]:
+			var v := _rms_db(StringName("voice_%s_%s" % [b, e]))
+			_check("loud: %s %s voice is loud enough (>= -15 dBFS rms)" % [b, e], v >= -15.0, "%.1f dB" % v)
+		var att := _rms_db(StringName("voice_%s_attack" % b))
+		var swing := _rms_db(&"weapon_sword_swing")
+		_check("loud: %s attack voice is 4+ dB over a swing" % b, att >= swing + 4.0, "%.1f vs %.1f dB" % [att, swing])
 	for e in ["attack", "hurt", "death"]:
 		_check("bank: girl and boy %s differ" % e,
 			hashes.get("voice_girl_%s" % e, "a") != hashes.get("voice_boy_%s" % e, "a"))
+
+
+## Mean RMS (dBFS) of an id's generated variants (16-bit mono WAV, read raw).
+func _rms_db(id: StringName) -> float:
+	var total := 0.0
+	var n := 0
+	for p in CombatBank.SOUNDS.get(String(id), []):
+		if not String(p).begins_with("res://audio/combat/"):
+			continue  # kept recordings: not ours to level
+		var bytes := FileAccess.get_file_as_bytes(p)
+		var sum := 0.0
+		var count := 0
+		for i in range(44, bytes.size() - 1, 2):
+			var v := bytes.decode_s16(i) / 32768.0
+			sum += v * v
+			count += 1
+		if count:
+			total += sqrt(sum / count)
+			n += 1
+	return linear_to_db(total / maxi(n, 1))
 
 
 func _test_rules() -> void:

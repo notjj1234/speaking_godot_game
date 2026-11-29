@@ -29,9 +29,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT_DIR = os.path.join(ROOT, "audio", "combat")
 BANK = os.path.join(OUT_DIR, "combat_bank.gd")
 
-# Peak level per family (fraction of full scale): voice -10 dBFS, swings
-# -9, hits -6, deaths -4.
-PEAK = {"attack": 0.32, "hurt": 0.32, "death": 0.36, "swing": 0.35, "hit": 0.5, "die": 0.63}
+# Peak level per family (fraction of full scale): swings -9 dBFS, hits -6,
+# deaths -4. The hero's voice -4 dBFS and saturated (VOICE_DRIVE), about
+# -10 dBFS rms: players found it faint under the swing, so it sits clearly
+# on top of swings and hits.
+PEAK = {"attack": 0.63, "hurt": 0.63, "death": 0.63, "swing": 0.35, "hit": 0.5, "die": 0.63}
+VOICE = ("attack", "hurt", "death")
+VOICE_DRIVE = 3.0
 # Longest allowed length (s) per family.
 MAX_LEN = {"attack": 0.8, "hurt": 0.8, "death": 1.6, "swing": 0.6, "hit": 0.6, "die": 1.6}
 
@@ -396,6 +400,13 @@ def enemy(kind: str, ev: str, v: int) -> list[float]:
 
 
 # -------------------------------------------------------------------------- output
+def saturate(samples: list[float], drive: float) -> list[float]:
+	"""Soft clip (tanh) after normalising: same peak, much fuller level."""
+	top = max(1e-9, max(abs(s) for s in samples))
+	k = math.tanh(drive)
+	return [math.tanh(drive * s / top) / k for s in samples]
+
+
 def write(path: str, samples: list[float], peak: float) -> None:
 	top = max(1e-9, max(abs(s) for s in samples))
 	g = peak / top
@@ -431,6 +442,8 @@ def main() -> int:
 		for v, build in enumerate(builders):
 			rng = random.Random(zlib.crc32(("%s:%d" % (sid, v)).encode()))
 			samples = build()
+			if fam in VOICE:
+				samples = saturate(samples, VOICE_DRIVE)
 			length = len(samples) / RATE
 			assert length <= MAX_LEN[fam], "%s_%d is %.2f s (max %.2f)" % (sid, v, length, MAX_LEN[fam])
 			name = "%s_%d.wav" % (sid, v)
