@@ -161,10 +161,20 @@ func _test_boss(killer: HurtBox) -> void:
 	_check("phase pass: kill not recorded yet",
 			int(ProgressTracker.lifetime().kills.get("slime", 0)) == kills_before)
 
+	# The stun from the hit can end inside the grace (frame timing): ending it
+	# must not cut the 1.25 s phase grace short.
+	var stun := boss.get_node_or_null("EnemyStateMachine/Stun") as EnemyStateStun
+	if stun:
+		stun.exit()
+	_check("grace: survives the stun ending", boss.invulnerable)
 	_check("grace: invulnerable", boss.invulnerable)
 	boss._take_damage(killer)
 	_check("grace: a hit starts no challenge", not WordTracker.speech_challenge_active)
-	await _wait(1.0)
+	# The grace lasts its full 1.25 s of real time (a long frame can't cut it
+	# short), so poll instead of trusting one frame-timed wait.
+	var grace_timer := get_tree().create_timer(3.0, true, false, true)
+	while boss.invulnerable and grace_timer.time_left > 0.0:
+		await get_tree().process_frame
 	_check("grace: ends", not boss.invulnerable)
 	await _check_minions(boss)
 

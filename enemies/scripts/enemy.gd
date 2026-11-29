@@ -72,6 +72,11 @@ var dying: bool = false
 var player: Player
 var invulnerable: bool = false
 var practice_dummy: bool = false
+## A grace (boss phase, split spawn) is running: the stun ending inside it
+## must not make the enemy hittable early (see in_grace()). The token lets
+## only the latest grace end it.
+var _grace_active := false
+var _grace_token := 0
 
 ## Boss stages (HordeCurve.boss_for_stage). 0 phases = a normal enemy. Each
 ## phase is one bar of max_hp ending in a speech challenge; only the last
@@ -360,8 +365,7 @@ func _apply_split_aggro(chase_speed: float, vision_scale: float, spawn_grace: fl
 		state_machine.change_state(chase)
 	# Grace uses process_always so it ticks during any pause (e.g. speech challenge).
 	if spawn_grace > 0.0:
-		invulnerable = true
-		await get_tree().create_timer(spawn_grace, true, true, true).timeout
+		await _hold_grace(spawn_grace, true)
 	invulnerable = false
 
 
@@ -591,9 +595,29 @@ func _advance_boss_phase() -> void:
 	print("✅ Boss %s: phase %d/%d" % [boss_name, boss_phase + 1, boss_phases])
 	# Process-always grace (like split children): a swing landing as the game
 	# resumes must not chain straight into the next phase's challenge.
+	await _hold_grace(HordeCurve.BOSS_PHASE_GRACE)
+
+
+## Unhittable for `sec` (ticks through pauses). The stun state's exit leaves
+## invulnerable alone while this runs (in_grace()). A long frame (a hitch while
+## adds load) can finish a timer early in real time, so it also waits out the
+## wall-clock remainder: the player always gets the whole grace.
+func _hold_grace(sec: float, physics: bool = false) -> void:
 	invulnerable = true
-	await get_tree().create_timer(HordeCurve.BOSS_PHASE_GRACE, true, false, true).timeout
-	invulnerable = false
+	_grace_token += 1
+	var mine := _grace_token
+	_grace_active = true
+	var end_ms := Time.get_ticks_msec() + int(sec * 1000.0)
+	await get_tree().create_timer(sec, true, physics, true).timeout
+	while is_inside_tree() and Time.get_ticks_msec() < end_ms - 2:
+		await get_tree().create_timer((end_ms - Time.get_ticks_msec()) / 1000.0, true, physics, true).timeout
+	if mine == _grace_token:
+		_grace_active = false
+		invulnerable = false
+
+
+func in_grace() -> bool:
+	return _grace_active
 
 
 # Handle taking damage from the player or other sources
