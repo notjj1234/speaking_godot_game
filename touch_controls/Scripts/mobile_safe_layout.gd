@@ -22,6 +22,23 @@ const TOUCH_CLUSTER_CSS_MIN := 140.0
 const TOUCH_CLUSTER_CSS_MAX := 230.0
 ## Overlay controls are see-through so the arena stays readable under them.
 const OVERLAY_ALPHA := 0.78
+## Below this logical width (portrait phones, ViewScale) the top HUD row gets
+## smaller hearts and a compact mic plate so pause, hearts and plate all fit.
+const NARROW_WIDTH := 480.0
+
+
+static func heart_scale_for(view_width: float) -> float:
+	return 1.25 if view_width >= NARROW_WIDTH else 1.0
+
+
+## Half the hearts row's width (84 at the normal 1.25 scale), from the centre.
+static func hearts_half_width(view_width: float) -> float:
+	return 67.2 * heart_scale_for(view_width)
+
+
+## The HUD mic plate (PlayerHud SttIndicator), anchored top-right.
+static func stt_plate_width(view_width: float) -> float:
+	return 168.0 if view_width >= NARROW_WIDTH else 100.0
 
 static var _wants_touch_ui_cached: bool = false
 static var _wants_touch_ui_resolved: bool = false
@@ -114,20 +131,28 @@ static func visible_rect_design_from_viewport(viewport: Viewport) -> Rect2:
 		if vis.size.x > 0.0 and vis.size.y > 0.0:
 			return vis
 	var window := window_size()
-	var scale := minf(window.x / DESIGN_SIZE.x, window.y / DESIGN_SIZE.y)
+	# The base is 640x480, or the phone's width in portrait (ViewScale).
+	var base := Vector2(ViewScale.base_size(window, css_screen_size()))
+	var scale := minf(window.x / base.x, window.y / base.y)
 	if scale <= 0.0:
-		return Rect2(Vector2.ZERO, DESIGN_SIZE)
+		return Rect2(Vector2.ZERO, base)
 	# Godot stretch aspect "expand": min scale, then grow the viewport to cover the window.
 	var expanded := window / scale
 	return Rect2(Vector2.ZERO, expanded)
 
 
 static func safe_insets_design(viewport: Viewport = null) -> Vector4:
+	if OS.has_feature("web"):
+		return _web_safe_insets_design(viewport)
 	var window := window_size()
 	var safe := DisplayServer.get_display_safe_area()
 	if safe.size.x <= 0 or safe.size.y <= 0 or window.x <= 0.0 or window.y <= 0.0:
 		return Vector4.ZERO
-	var scale := minf(window.x / DESIGN_SIZE.x, window.y / DESIGN_SIZE.y)
+	# Device pixels per design unit, whatever the base size is (ViewScale).
+	var logical := visible_rect_design_from_viewport(viewport).size
+	if logical.x <= 0.0 or logical.y <= 0.0:
+		return Vector4.ZERO
+	var scale := minf(window.x / logical.x, window.y / logical.y)
 	if scale <= 0.0:
 		return Vector4.ZERO
 	var left := float(safe.position.x) / scale
@@ -135,6 +160,39 @@ static func safe_insets_design(viewport: Viewport = null) -> Vector4:
 	var right := (window.x - float(safe.position.x + safe.size.x)) / scale
 	var bottom := (window.y - float(safe.position.y + safe.size.y)) / scale
 	return Vector4(maxf(left, 0.0), maxf(top, 0.0), maxf(right, 0.0), maxf(bottom, 0.0))
+
+
+## Browsers report no safe area to the engine, but a Home Screen web app runs
+## full screen under the notch and home bar (export/web_shell.html,
+## viewport-fit=cover). Read CSS env(safe-area-inset-*) and convert CSS px to
+## design units. Inside a normal Safari tab these are 0 or small.
+static func _web_safe_insets_design(viewport: Viewport) -> Vector4:
+	var js: Variant = JavaScriptBridge.eval(
+		"""
+		(function(){
+			var d = document.getElementById('lq-safe-probe');
+			if (!d) {
+				d = document.createElement('div');
+				d.id = 'lq-safe-probe';
+				d.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;' +
+					'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) ' +
+					'env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+				document.body.appendChild(d);
+			}
+			var s = getComputedStyle(d);
+			return [s.paddingLeft, s.paddingTop, s.paddingRight, s.paddingBottom].map(parseFloat).join(',');
+		})()
+		""",
+		true
+	)
+	var parts := str(js).split(",")
+	var css := css_screen_size()
+	var logical := visible_rect_design_from_viewport(viewport).size
+	if parts.size() != 4 or css.x <= 0.0 or logical.x <= 0.0:
+		return Vector4.ZERO
+	var k := logical.x / css.x
+	return Vector4(maxf(float(parts[0]), 0.0) * k, maxf(float(parts[1]), 0.0) * k,
+			maxf(float(parts[2]), 0.0) * k, maxf(float(parts[3]), 0.0) * k)
 
 
 const LEFT_CLUSTER_SIZE := Vector2(220, 220)
@@ -180,8 +238,11 @@ static func layout_touch_controls(viewport: Viewport) -> Dictionary:
 			placed["right"] = _corner_rect(inner, RIGHT_CLUSTER_SIZE * k, "bottom_right")
 		# Portrait top band is busy on the right (mic indicator, version) and in the
 		# middle (hearts, banner): pause goes top-left, beside the hearts.
-		var hearts_left := vis.position.x + vis.size.x * 0.5 - 84.0 - MARGIN
-		var corner := Rect2(inner.position, Vector2(maxf(0.0, hearts_left - inner.position.x), 44.0))
+		# The top row needs no thumb inset: start at the safe edge so the button
+		# keeps its 44 px height beside the hearts on a 360-wide phone.
+		var hearts_left := vis.position.x + vis.size.x * 0.5 - hearts_half_width(vis.size.x) - MARGIN
+		var corner_pos := Vector2(content.position.x + MARGIN, inner.position.y)
+		var corner := Rect2(corner_pos, Vector2(maxf(0.0, hearts_left - corner_pos.x), 44.0))
 		var want := PAUSE_BUTTON_SIZE * pause_k
 		if corner.size.x >= 1.0 and want.x > 0.0:
 			var fit := minf(1.0, minf(corner.size.x / want.x, corner.size.y / want.y))
@@ -268,10 +329,13 @@ static func _hud_rects(vis: Rect2) -> Array[Rect2]:
 	# version_overlay.gd and the horde WaveLabel).
 	var mid_x := vis.position.x + vis.size.x * 0.5
 	var top := vis.position.y
+	var half := hearts_half_width(vis.size.x)
+	var banner_half := minf(250.0, (vis.size.x - 24.0) * 0.5)
+	var plate_w := stt_plate_width(vis.size.x)
 	return [
-		Rect2(mid_x - 84.0, top + 2.0, 168.0, 48.0),
-		Rect2(mid_x - 250.0, top + 52.0, 500.0, 60.0),
-		Rect2(vis.end.x - 176.0, top + 8.0, 168.0, 28.0),
+		Rect2(mid_x - half, top + 2.0, half * 2.0, 48.0),
+		Rect2(mid_x - banner_half, top + 52.0, banner_half * 2.0, 60.0),
+		Rect2(vis.end.x - 8.0 - plate_w, top + 8.0, plate_w, 28.0),
 		Rect2(vis.end.x - 72.0, top + 40.0, 64.0, 20.0),
 	]
 

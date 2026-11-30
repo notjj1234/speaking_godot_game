@@ -347,21 +347,22 @@ func _test_smith() -> void:
 	add_child(conv)
 	await _frames()
 	_fresh_armory()
-	PlayerManager.bonfire_points = 20
+	var axe_price: int = WeaponCatalog.get_weapon("axe").price
+	PlayerManager.bonfire_points = axe_price + 20
 	conv.start("smith", null, 1, func(): pass)
 	await _frames()
 	_check("smith: a Weapons chip", _chip_texts().any(func(t): return str(t).ends_with("Weapons")), str(_chip_texts()))
 	conv.submit_transcript("weapons")
 	await _frames()
 	var chips := _chip_texts()
-	_check("smith: weapons are listed with prices", chips.any(func(t): return str(t).ends_with("Axe - 10 gems")), str(chips))
+	_check("smith: weapons are listed with prices", chips.any(func(t): return str(t).ends_with("Axe - %d coins" % axe_price)), str(chips))
 	_check("smith: the held stick isn't offered", not chips.any(func(t): return str(t).contains("Stick")), str(chips))
 	var axe_chip := _chip("Axe")
 	_check("smith: each weapon chip shows its art", axe_chip != null and axe_chip.icon == WeaponCatalog.get_weapon("axe").texture)
 	_check("smith: a Back chip", chips.any(func(t): return str(t).ends_with("Back")), str(chips))
 	conv.submit_transcript("axe")
 	await _frames()
-	_check("smith: the axe offer names its price", conv.current_line().contains("10 gems"), conv.current_line())
+	_check("smith: the axe offer names its price", conv.current_line().contains("%d coins" % axe_price), conv.current_line())
 	conv.submit_transcript("yes")
 	await _frames()
 	var line := conv.current_line()
@@ -370,7 +371,7 @@ func _test_smith() -> void:
 	conv.submit_transcript(target)
 	await _frames()
 	_check("smith: bought and holding the axe", PlayerManager.owns_weapon("axe") and PlayerManager.equipped_weapon == "axe")
-	_check("smith: paid for it (first-try discount)", PlayerManager.bonfire_points == 20 - (10 - CampShop.DISCOUNT),
+	_check("smith: paid for it (first-try discount)", PlayerManager.bonfire_points == 20 + CampShop.DISCOUNT,
 		str(PlayerManager.bonfire_points))
 	conv.leave()
 	await _frames()
@@ -380,7 +381,7 @@ func _test_smith() -> void:
 	await _frames()
 	conv.submit_transcript("hammer")
 	await _frames()
-	_check("smith: saying a weapon's name goes straight to it, and too few gems is refused",
+	_check("smith: saying a weapon's name goes straight to it, and too few coins is refused",
 		CampShop.refusal("weapon:hammer") == "broke" and not PlayerManager.owns_weapon("hammer"))
 	conv.submit_transcript("weapons")
 	await _frames()
@@ -401,21 +402,27 @@ func _test_drops() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var all_unowned := true
-	for i in 200:
-		var id: String = WeaponDrops.roll(false, rng, true)
+	for i in 2000:
+		var id: String = WeaponDrops.roll(false, rng, true, 15)
 		if id != "" and PlayerManager.owns_weapon(id):
 			all_unowned = false
 	_check("drops: only weapons you don't have", all_unowned)
-	_check("drops: a boss always drops one", WeaponDrops.roll(true, rng, true) != "")
-	_check("drops: never outside the horde", WeaponDrops.roll(true, rng, false) == "")
+	_check("drops: a boss always drops one", WeaponDrops.roll(true, rng, true, 20) != "")
+	_check("drops: never outside the horde", WeaponDrops.roll(true, rng, false, 20) == "")
+	var early := 0
+	for i in 5000:
+		if WeaponDrops.roll(false, rng, true, WeaponDrops.NORMAL_FROM_STAGE - 1) != "":
+			early += 1
+	_check("drops: normal enemies never drop one before stage %d" % WeaponDrops.NORMAL_FROM_STAGE, early == 0, str(early))
 	var hits := 0
-	for i in 1000:
-		if WeaponDrops.roll(false, rng, true) != "":
+	for i in 10000:
+		if WeaponDrops.roll(false, rng, true, 15) != "":
 			hits += 1
-	_check("drops: normal enemies rarely drop one", hits > 0 and hits < 60, str(hits))
+	# 0.2%: about 20 in 10000.
+	_check("drops: normal enemies very rarely drop one", hits > 0 and hits < 60, str(hits))
 	for id in WeaponCatalog.ids():
 		PlayerManager.unlock_weapon(id)
-	_check("drops: nothing once you own them all", WeaponDrops.roll(true, rng, true) == "")
+	_check("drops: nothing once you own them all", WeaponDrops.roll(true, rng, true, 20) == "")
 	_fresh_armory()
 
 	var pickup: ItemPickup = load("res://items/item_pickup/item_pickup.tscn").instantiate()

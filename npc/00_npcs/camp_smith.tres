@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bnxcct0tps4vp" path="res://npc/scripts/npc_resource.gd" id="1_res"]
 [ext_resource type="Texture2D" uid="uid://duw1ysdr5s45p" path="res://npc/sprites/npc_sprite.png" id="2_sprite"]
 [ext_resource type="Texture2D" uid="uid://dcm2e6ohfas6q" path="res://npc/sprites/portraits/npc_portrait_01.png" id="3_portrait"]
+[ext_resource type="Texture2D" uid="uid://hlffmk785rbv" path="res://npc/sprites/job_icons/hammer.png" id="9_job"]
 
 [resource]
 script = ExtResource("1_res")
@@ -11,4 +12,6 @@ sprite = ExtResource("2_sprite")
 portrait = ExtResource("3_portrait")
 conversation_id = "smith"
 music_track = &"npc_smith"
+job_icon = ExtResource("9_job")
+job_word = "Weapons"
 metadata/_custom_type_script = "uid://bnxcct0tps4vp"

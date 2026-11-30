@@ -269,6 +269,24 @@ func _hurt_player(dmg: int) -> void:
 
 func _test_hero_voice() -> void:
 	var player: Player = PlayerManager.player
+	# Off by default: no hurt cry, no attack shout.
+	_check("voice: hero voices are off", not Sfx.hero_voices)
+	player.hp = player.max_hp
+	Sfx.reset_counts()
+	Sfx.reset_cooldowns()
+	_hurt_player(1)
+	await _frames(2)
+	var silent := true
+	for i in 12:
+		Sfx.reset_cooldowns()
+		player.attack_voice()
+	for body in BODIES:
+		for event in ["hurt", "attack"]:
+			silent = silent and Sfx.count_combat(StringName("voice_%s_%s" % [body, event])) == 0
+	_check("voice: no hero cry or shout while off", silent)
+	await _wait(1.2)
+	# The switch still works: on, each body cries its own voice.
+	Sfx.hero_voices = true
 	for body in BODIES:
 		PlayerManager.set_look("body", body)
 		player.hp = player.max_hp
@@ -292,9 +310,10 @@ func _test_hero_voice() -> void:
 		_check("voice %s: shouts on some swings, not all" % body, shouts >= 3 and shouts <= 11, str(shouts))
 	PlayerManager.set_look("body", "boy")
 	player.hp = player.max_hp
+	Sfx.hero_voices = false
 
 
-## A horde death: the cry plays at once, the camp only after DEFEAT_CRY_SEC.
+## A horde death: no cry (voices off), the camp only after DEFEAT_CRY_SEC.
 func _test_death_cry() -> void:
 	var player: Player = PlayerManager.player
 	var real_name := name
@@ -307,12 +326,12 @@ func _test_death_cry() -> void:
 	Sfx.reset_counts()
 	Sfx.reset_cooldowns()
 	_hurt_player(5)
-	_check("death: the girl's death cry plays at once", Sfx.count_combat(&"voice_girl_death") == 1)
+	_check("death: no death cry while voices are off", Sfx.count_combat(&"voice_girl_death") == 0)
 	await _wait(0.4)
-	_check("death: no defeat yet while she cries", called[0] < 0.0, str(called[0]))
+	_check("death: no defeat yet during the defeat beat", called[0] < 0.0, str(called[0]))
 	await _wait(1.0)
 	# (Headless timers run a little ahead of the wall clock: "clearly later".)
-	_check("death: defeat after the cry", called[0] >= Player.DEFEAT_CRY_SEC * 0.6, str(called[0]))
+	_check("death: defeat after the beat", called[0] >= Player.DEFEAT_CRY_SEC * 0.6, str(called[0]))
 	name = real_name
 	player.on_defeat = Callable()
 	player.cancel_invulnerability()

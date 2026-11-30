@@ -8,6 +8,12 @@
                                                       # for a phone or tablet: it prints the phone URL,
                                                       # firewall hint, and the certificate-trust steps
                                                       # for iOS and Android (build/serve_https.py)
+    python3 tools/web/play_in_browser.py --dev        # same, in developer mode (?dev=1): challenges get a
+                                                      # typing box, so you can type answers instead of speaking
+    python3 tools/web/play_in_browser.py --phone --dev
+
+Developer mode is saved in the browser's settings, so a plain launch opens with
+?dev=0 to play as a player again.
 
 Why localhost: browsers only allow the microphone (Web Speech API) in a
 "secure context". http://localhost counts as one, so desktop testing needs no
@@ -159,7 +165,8 @@ def export(godot: str) -> bool:
 
 class _Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
-                      ".wasm": "application/wasm", ".js": "text/javascript", ".pck": "application/octet-stream"}
+                      ".wasm": "application/wasm", ".js": "text/javascript", ".pck": "application/octet-stream",
+                      ".webmanifest": "application/manifest+json"}
 
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=WEB_DIR, **kw)
@@ -186,13 +193,13 @@ class _Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def serve_local(open_browser: bool) -> int:
+def serve_local(open_browser: bool, query: str) -> int:
     if not os.path.isfile(os.path.join(WEB_DIR, "index.html")):
         print("❌ No web build in build/web/ yet — run without --no-export first.")
         return 1
     socketserver.TCPServer.allow_reuse_address = True
     with socketserver.ThreadingTCPServer(("127.0.0.1", PORT), _Handler) as httpd:
-        url = f"http://localhost:{PORT}/"
+        url = f"http://localhost:{PORT}/{query}"
         print(f"\n🎮 Play at: {url}\n   (microphone works here: localhost is a secure context)\n   Ctrl+C to stop.")
         if open_browser:
             threading.Timer(0.8, lambda: webbrowser.open(url)).start()
@@ -224,10 +231,15 @@ def main() -> int:
             return 1
     if "--export-only" in args:
         return 0
+    # Developer mode (typed answers) is saved by the game, so always say which one.
+    query = "?dev=1" if "--dev" in args else "?dev=0"
+    if "--dev" in args:
+        print("🛠️  Developer mode: type the answer in the challenge box instead of speaking.")
     if "--phone" in args:
         print("📱 Phone mode — the phone URLs and certificate steps follow.\n", flush=True)
-        return subprocess.call([sys.executable, os.path.join(ROOT, "build", "serve_https.py")])
-    return serve_local(open_browser="--no-open" not in args)
+        env = dict(os.environ, LQ_QUERY=query)
+        return subprocess.call([sys.executable, os.path.join(ROOT, "build", "serve_https.py")], env=env)
+    return serve_local("--no-open" not in args, query)
 
 
 if __name__ == "__main__":

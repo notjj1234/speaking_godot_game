@@ -296,6 +296,26 @@ func _hud() -> void:
 	check("hud: one tap on Interact emits interact_pressed once", interacts, 2)
 	hud.set_talk_prompt(false)
 
+	# quick-use apple: one press eats one apple (horde-only, so play the horde)
+	var real_name := name
+	name = "EndlessHorde"
+	hud._apply_quick_heal_visibility()
+	var apple_slot: QuickHealSlot = hud.quick_heal_slots[0]
+	var apple := load(QuickHealSlot.APPLE) as ItemData
+	PlayerManager.INVENTORY_DATA.add_item(apple, 2)
+	var apples := PlayerManager.item_count(QuickHealSlot.APPLE)
+	PlayerManager.player.hp = 1
+	await frames()
+	await press(apple_slot)
+	check("hud: one click on the apple slot eats one apple", PlayerManager.item_count(QuickHealSlot.APPLE), apples - 1)
+	await press(apple_slot, true)
+	check("hud: one tap on the apple slot eats one apple", PlayerManager.item_count(QuickHealSlot.APPLE), apples - 2)
+	check("hud: the apple slot is a label to GUI", [apple_slot.mouse_filter, apple_slot.focus_mode],
+			[Control.MOUSE_FILTER_IGNORE, Control.FOCUS_NONE])
+	PlayerManager.player.hp = PlayerManager.player.max_hp
+	name = real_name
+	hud._apply_quick_heal_visibility()
+
 	action_downs.clear()
 	await press(hud.mic_button)
 	check("hud: Mic is a label to GUI", [hud.mic_button.mouse_filter, hud.mic_button.focus_mode],

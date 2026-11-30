@@ -7,6 +7,9 @@ signal error(error_code)
 signal listening_started
 signal listening_stopped
 
+## Set by STTManager.hold_mic: while true, resume() leaves the mic released.
+var held := false
+
 
 func is_available() -> bool:
 	return false

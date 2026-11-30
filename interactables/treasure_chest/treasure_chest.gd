@@ -1,6 +1,6 @@
 @tool
 class_name TreasureChest extends Node2D
-## Walk up and press E / tap Open. Gives `item_data` x `quantity` (into the
+## Walk up and press F (interact) / tap Open. Gives `item_data` x `quantity` (into the
 ## bag), `gems` (straight to the purse) and/or a rare `sticker_id` for the
 ## title screen. Placed chests remember being opened (`IsOpen`); spawned ones
 ## (boss chest, horde bonus chests, Training) set `persistent = false`.

@@ -67,6 +67,62 @@ static func transcript_contains_fuzzy(haystack: String, target: String, min_simi
 	return best >= min_similarity
 
 
+## Lowercase letters and digits only ("Garden!" -> "garden"), the same cleaning
+## the speech challenge applies before it compares.
+static func normalize_word(word: String) -> String:
+	var out := ""
+	for ch in word.to_lower():
+		var code := ch.unicode_at(0)
+		if (code >= 97 and code <= 122) or (code >= 48 and code <= 57):
+			out += ch
+	return out
+
+
+## Which heard words match the target, to show the player (the speech card).
+## Words may be raw; normalize_word is applied. Returns:
+##   "span": Vector2i(first heard word, word count) of the best run of heard
+##           words matching the whole target at `min_similarity` (the same bar
+##           as transcript_contains_fuzzy), or Vector2i(-1, 0). Noise around
+##           it ("um the garden uh") doesn't matter.
+##   "heard_hits": Array[bool], per heard word: it matches some target word.
+##   "target_hits": Array[bool], per target word: some heard word matches it.
+static func match_words(heard: PackedStringArray, target: PackedStringArray,
+		min_similarity: float = FUZZY_MIN_SIMILARITY) -> Dictionary:
+	var heard_hits: Array[bool] = []
+	var target_hits: Array[bool] = []
+	var t: PackedStringArray = []
+	for w in target:
+		t.append(normalize_word(w))
+		target_hits.append(false)
+	# Heard words that clean to "" (punctuation) are skipped, keeping their index.
+	var keep: Array[int] = []
+	var h: PackedStringArray = []
+	for i in heard.size():
+		heard_hits.append(false)
+		var n := normalize_word(heard[i])
+		if n != "":
+			keep.append(i)
+			h.append(n)
+	for j in h.size():
+		for k in t.size():
+			if t[k] != "" and _token_similarity(h[j], t[k]) >= min_similarity:
+				heard_hits[keep[j]] = true
+				target_hits[k] = true
+	var span := Vector2i(-1, 0)
+	var best := 0.0
+	if not t.is_empty() and h.size() >= t.size():
+		for j in range(h.size() - t.size() + 1):
+			var sim := 0.0
+			for k in t.size():
+				sim += _token_similarity(h[j + k], t[k])
+			sim /= float(t.size())
+			if sim >= min_similarity and sim > best:
+				best = sim
+				var last := keep[j + t.size() - 1]
+				span = Vector2i(keep[j], last - keep[j] + 1)
+	return {"span": span, "heard_hits": heard_hits, "target_hits": target_hits}
+
+
 static func _tokens(text: String) -> PackedStringArray:
 	var t := text.to_lower().strip_edges()
 	var parts: PackedStringArray = t.split(" ", false)

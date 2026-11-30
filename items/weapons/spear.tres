@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = "spear"
 display_name = "Spear"
-price = 8
+price = 150
 damage_bonus = 1
 reach_bonus = 12.0
 hit_radius = 14.0
@@ -18,5 +18,5 @@ sparkles = false
 texture = ExtResource("2")
 grip = Vector2(7.5, 22)
 phrases = PackedStringArray("spear", "long spear", "lance")
-offer_line = "A spear - hits from far away. %d gems. Deal?"
+offer_line = "A spear - hits from far away. %d coins. Deal?"
 done_line = "Poke them from far away."

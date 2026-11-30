@@ -190,10 +190,7 @@ func choose(choice_id: String) -> void:
 func _act_on(choice_id: String) -> void:
 	match _step:
 		Step.ASK:
-			if choice_id == "bye":
-				_farewell()
-			else:
-				_pick_offer(choice_id)
+			_pick_offer(choice_id)
 		Step.OFFER:
 			if choice_id == "yes" and _voice:
 				_enter_practice()
@@ -305,7 +302,7 @@ func _pick_offer(offer_id: String) -> void:
 		var line := str(refuse.get(refused, ""))
 		if line == "":
 			line = "Can't do that one right now."
-		var why := {"broke": _broke_text(offer_id), "full": "Your pack is full",
+		var why := {"broke": _broke_text(offer_id), "full": "Satchel full - Pip can sew a bigger one",
 			"maxed": "Already maxed out"}
 		_feedback(&"error", str(why.get(refused, "")), false)
 		_back_to_ask(line)
@@ -320,7 +317,7 @@ func _offer_line() -> String:
 	if wid != "":
 		return WeaponCatalog.get_weapon(wid).offer_line % CampShop.price(_offer_id)
 	var offer: Dictionary = _data["offers"][_offer_id]
-	return str(offer.get("offer", "%d gems. Deal?")) % CampShop.price(_offer_id)
+	return str(offer.get("offer", "%d coins. Deal?")) % CampShop.price(_offer_id)
 
 
 # --- weapons (the Smith) ---------------------------------------------------
@@ -381,7 +378,7 @@ func _armory_choices() -> Array:
 		if id == PlayerManager.equipped_weapon:
 			continue
 		var w := WeaponCatalog.get_weapon(id)
-		var label := "%s - %d gems" % [w.display_name, w.price]
+		var label := "%s - %d coins" % [w.display_name, w.price]
 		if PlayerManager.owns_weapon(id):
 			label = "Use %s" % w.display_name
 		raw.append({"id": CampShop.WEAPON_PREFIX + id, "label": label, "say": w.display_name, "icon": w.texture})
@@ -448,7 +445,7 @@ func _complete_purchase(first_try: bool, score: float) -> void:
 		_feedback(&"error", _broke_text(offer_id) if code == "broke" else "Couldn't buy that", false)
 		_back_to_ask(why if why != "" else "Hm. Your pack has no room for that.")
 		return
-	_feedback(&"purchase", "Bought! -%d gems" % paid, true)
+	_feedback(&"purchase", "Bought! -%d coins" % paid, true)
 	purchase_made.emit(offer_id, paid)
 	var praise := str(_data.get("praise_first" if first_try else "praise", ""))
 	if score >= 0.0:
@@ -488,6 +485,7 @@ func _say(text: String) -> void:
 		DialogSystem.hide_say_box()
 	_line = text
 	DialogSystem.set_conversation_line(text)
+	_refresh_purse()
 	if _step == Step.IDLE or _step == Step.PRACTICE:
 		# Practice has nothing to pick: the phrase to say is in the line.
 		DialogSystem.set_choices([], Callable())
@@ -513,14 +511,31 @@ func _choices() -> Array:
 			var label := str(offer.get("label", id))
 			var say := str(offer.get("say", label))
 			if not offer.get("action", false) and offer.get("menu", "") == "":
-				label = "%s - %d gems" % [label, CampShop.price(id)]
+				label = "%s - %d coins" % [label, CampShop.price(id)]
 			raw.append({"id": id, "label": label, "say": say})
-		var bye := str(_data.get("bye_label", "Bye"))
-		raw.append({"id": "bye", "label": bye, "say": bye})
+		# No Bye chip: the Leave button ends the talk (saying "bye" still does).
 	for i in raw.size():
 		raw[i]["letter"] = _letter(i)
 		raw[i]["label"] = "%s  %s" % [_letter(i), raw[i]["label"]]
 	return raw
+
+
+## Shops show the player's coins next to the NPC's name; the Cook and Pip also
+## show what the satchel holds ("Apples 2/3  Potions 3/3 (full)"). The fire and
+## Mira sell nothing, so they show nothing.
+func _refresh_purse() -> void:
+	var offers: Dictionary = _data.get("offers", {})
+	var sells := false
+	var heals := false
+	for id in offers:
+		if not offers[id].get("action", false):
+			sells = true
+		if CampShop.ITEM_PATHS.has(id) or id == "satchel":
+			heals = true
+	if not sells:
+		DialogSystem.set_purse(-1, "")
+		return
+	DialogSystem.set_purse(PlayerManager.bonfire_points, CampShop.bag_text() if heals else "")
 
 
 static func _letter(index: int) -> String:
@@ -556,8 +571,6 @@ func _phrases_for(choice_id: String) -> Array:
 			out.append_array(CampLines.YES)
 		"no":
 			out.append_array(CampLines.NO)
-		"bye":
-			out.append_array(CampLines.BYE)
 		"back":
 			out.append_array(["back", "go back", "never mind"])
 		_:
@@ -663,7 +676,7 @@ func _feedback(cue: StringName, text: String, good: bool) -> void:
 
 
 func _broke_text(offer_id: String) -> String:
-	return "Need %d gems - you have %d" % [CampShop.price(offer_id), PlayerManager.bonfire_points]
+	return "Need %d coins - you have %d" % [CampShop.price(offer_id), PlayerManager.bonfire_points]
 
 
 # --- speech -----------------------------------------------------------------

@@ -17,6 +17,9 @@ var mic_test_passed := false
 var mic_test_mode := false
 var mic_test_result_received := false
 var _notice_for_denied_permission := false
+## Reasons something wants the mic released while the game sits on a menu
+## (hold_mic). Empty = listening may run.
+var _mic_holds := {}
 
 
 func _ready():
@@ -89,6 +92,29 @@ func prime_web_permission() -> void:
 		return
 	if provider is WebSTTProvider:
 		(provider as WebSTTProvider).prime_permission()
+
+
+## Releases the mic while `reason` (the pause menu) is up, even if a listen is
+## wanted; release_hold picks that listen back up once nothing holds it.
+func hold_mic(reason: StringName) -> void:
+	_mic_holds[reason] = true
+	if provider == null:
+		return
+	provider.held = true
+	provider.suspend()
+
+
+func release_hold(reason: StringName) -> void:
+	if not _mic_holds.erase(reason) or not _mic_holds.is_empty():
+		return
+	if provider == null:
+		return
+	provider.held = false
+	provider.resume()
+
+
+func mic_held() -> bool:
+	return not _mic_holds.is_empty()
 
 
 func begin_challenge_listen() -> void:

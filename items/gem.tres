@@ -2,14 +2,10 @@
 
 [ext_resource type="Script" uid="uid://b7sa2ijldxahs" path="res://items/item_effects/item_effect.gd" id="1_gbvxt"]
 [ext_resource type="Script" uid="uid://doxdejy44xhx7" path="res://items/Scripts/item_data.gd" id="2_gbvxt"]
-[ext_resource type="Texture2D" uid="uid://cej00ld0ei3ah" path="res://items/Sprites/items.png" id="3_wbhjw"]
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_68gbi"]
-atlas = ExtResource("3_wbhjw")
-region = Rect2(0, 0, 32, 32)
+[ext_resource type="Texture2D" uid="uid://dwkwj2ua85cjq" path="res://items/Sprites/coin.png" id="3_coin"]
 
 [resource]
 script = ExtResource("2_gbvxt")
-name = "Gem"
-description = "A cool gem"
-texture = SubResource("AtlasTexture_68gbi")
+name = "Coin"
+description = "A shiny gold coin. Spend them at camp."
+texture = ExtResource("3_coin")

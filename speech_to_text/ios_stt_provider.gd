@@ -48,7 +48,7 @@ func suspend() -> void:
 
 
 func resume() -> void:
-	if not _resume_on_return:
+	if not _resume_on_return or held:
 		return
 	_resume_on_return = false
 	listen()

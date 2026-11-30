@@ -21,6 +21,14 @@ var tour_banner: CoachBanner
 var tour_pointer: GuidePointer
 var _tour_dialog_open := Callable()
 var _tour_dialog_closed := Callable()
+## The guided walk on the first camp visit (players didn't know what the camp
+## NPCs do): the Trainer introduces each helper while the arrow points at it.
+## Once ever (tip id INTRO_TIP in settings.cfg), never during the tour.
+const INTRO_TIP := "camp_intro"
+var intro_coach: TrainingCoach
+var intro_banner: CoachBanner
+var intro_pointer: GuidePointer
+var _revealed: Array[JobBadge] = []
 
 @onready var conversation: CampConversation = $CampConversation
 
@@ -36,7 +44,7 @@ func _ready() -> void:
 	conversation.action_chosen.connect(_on_fire_action)
 	if TrainingState.tour_mode:
 		_start_tour()
-	else:
+	elif not _start_intro():
 		_show_tip()
 	print("✅ Camp: rested, %d gems to spend" % PlayerManager.bonfire_points)
 
@@ -49,6 +57,94 @@ func _show_tip() -> void:
 		CoachTips.show_once(self, "shop_ready", CoachTips.SHOP_READY)
 
 
+## The first camp visit outside the tour: a tap-through walk around camp.
+## Returns false when it was already seen. Skip, talking to anyone or the fire
+## ends it early.
+func _start_intro() -> bool:
+	if TrainingState.tip_seen(INTRO_TIP):
+		return false
+	TrainingState.mark_tip_seen(INTRO_TIP)
+	# It says what the death tip would have said.
+	TrainingState.mark_tip_seen("camp_after_death")
+	var welcome := "Welcome to camp! Let me show you around."
+	if not is_victory():
+		welcome = "Welcome to camp! You kept your coins. Let me show you around."
+	intro_banner = CoachBanner.new()
+	add_child(intro_banner)
+	intro_coach = TrainingCoach.new()
+	add_child(intro_coach)
+	intro_pointer = GuidePointer.new()
+	add_child(intro_pointer)
+	intro_coach.pointer = intro_pointer
+	intro_coach.lessons = [
+		{"id": &"welcome", "tap": true, "text": welcome},
+		_intro_step(&"smith", ["Smith"], "The Smith sells weapons and makes you hit harder."),
+		_intro_step(&"trainer", ["Trainer"], "The Trainer gives you more hearts and faster feet."),
+		_intro_step(&"cook", ["Cook"], "The Cook sells apples and potions. They heal you."),
+		_intro_step(&"pip", ["Collector"], "Pip sews bigger bags, so you can carry more heals."),
+		_intro_step(&"mira", ["Tailor", "Mirror"], "Mira gives you a new look. So does the mirror."),
+		_intro_step(&"tips", ["Scout", "Bard"], "Wren and Lyra share tips. Talk to them any time."),
+		_intro_step(&"fire", ["CampFire"], "Ready? Go to the fire and choose Fight on."),
+	]
+	intro_banner.set_skip(end_intro)
+	intro_coach.finished.connect(end_intro)
+	DialogSystem.opened.connect(end_intro)
+	intro_coach.start(intro_banner)
+	print("✅ Camp: guided walk started")
+	return true
+
+
+## One tap-through step: points at the first node's badge and shows the job
+## word of every named node while it lasts.
+func _intro_step(id: StringName, nodes: Array, text: String) -> Dictionary:
+	return {"id": id, "tap": true, "text": text,
+		"point": func(): return intro_point(get_node_or_null(nodes[0])),
+		"begin": func(): _reveal(nodes)}
+
+
+## The arrow sits above the job badge, so it never covers the word under it.
+static func intro_point(node: Node2D):
+	if node == null:
+		return null
+	var badge = node.get("job_badge")
+	if badge is JobBadge:
+		return badge.global_position + Vector2(0, -JobBadge.DISC_RADIUS)
+	return node
+
+
+func _reveal(nodes: Array) -> void:
+	for badge in _revealed:
+		if is_instance_valid(badge):
+			badge.reveal(false)
+	_revealed.clear()
+	for node_name in nodes:
+		var node := get_node_or_null(str(node_name))
+		var badge = node.get("job_badge") if node else null
+		if badge is JobBadge:
+			badge.reveal(true)
+			_revealed.append(badge)
+
+
+func intro_running() -> bool:
+	return intro_coach != null
+
+
+func end_intro() -> void:
+	if intro_coach == null:
+		return
+	_reveal([])
+	if DialogSystem.opened.is_connected(end_intro):
+		DialogSystem.opened.disconnect(end_intro)
+	intro_pointer.clear()
+	intro_banner.clear()
+	for node in [intro_coach, intro_banner, intro_pointer]:
+		node.queue_free()
+	intro_coach = null
+	intro_banner = null
+	intro_pointer = null
+	print("✅ Camp: guided walk ended")
+
+
 ## The end of Guided Training: talk to someone, buy something, then Fight.
 func _start_tour() -> void:
 	# First time only, and top-up only: replaying Training can't farm points.
@@ -57,7 +153,7 @@ func _start_tour() -> void:
 		if gift > 0:
 			PlayerManager.bonfire_points += gift
 			Sfx.play(&"purchase")
-			PlayerHud.show_notice("A gift: +%d gems to spend!" % gift)
+			PlayerHud.show_notice("A gift: +%d coins to spend!" % gift)
 	tour_banner = CoachBanner.new()
 	add_child(tour_banner)
 	tour_coach = TrainingCoach.new()
@@ -67,8 +163,8 @@ func _start_tour() -> void:
 	tour_coach.pointer = tour_pointer
 	tour_coach.lessons = [
 		{"id": &"talk", "goal": "Talk to someone", "begin": _tour_talk, "point": _nearest_npc,
-			"text": "This is camp. Walk up to someone and talk to them. I've put a few points in your pocket.",
-			"touch_text": "This is camp. Walk up to someone and tap Talk. I've put a few points in your pocket."},
+			"text": "This is camp. Walk up to someone and talk to them. I've put a few coins in your pocket.",
+			"touch_text": "This is camp. Walk up to someone and tap Talk. I've put a few coins in your pocket."},
 		{"id": &"buy", "goal": "Buy something", "begin": func(): return conversation.purchase_made,
 			"point": _point_buy,
 			"text": "Buy something! You seal each deal by saying a phrase - more speaking practice."},
@@ -114,6 +210,8 @@ func _point_buy():
 func _process(_delta: float) -> void:
 	if tour_banner and is_instance_valid(tour_banner) and tour_pointer:
 		tour_banner.set_avoid(tour_pointer.world_target_rect())
+	if intro_banner and intro_pointer:
+		intro_banner.set_avoid(intro_pointer.world_target_rect())
 
 
 func _on_tour_dialog(open: bool) -> void:
@@ -170,7 +268,7 @@ func _on_boss_chest_opened(stage: int) -> void:
 	var tracker := get_node_or_null("/root/ProgressTracker")
 	if tracker and tracker.has_method("claim_boss_reward"):
 		tracker.claim_boss_reward()
-	PlayerHud.show_notice("Boss reward! +%d gems" % victory_gems)
+	PlayerHud.show_notice("Boss reward! +%d coins" % victory_gems)
 	SaveManager.save_game()
 	print("✅ Camp: boss chest for stage %d opened, +%d gems" % [stage, victory_gems])
 
@@ -218,6 +316,7 @@ func _free_level() -> void:
 			DialogSystem.closed.disconnect(_tour_dialog_closed)
 		if tour_pointer:
 			tour_pointer.clear()
+	end_intro()
 	super()
 
 

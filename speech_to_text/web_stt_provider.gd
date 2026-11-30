@@ -39,12 +39,16 @@ func prime_permission() -> void:
 	JavaScriptBridge.eval(
 		"""
 		(function() {
+			var focus = window.LQAudioFocus;
 			if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+				if (focus) focus.setCapturing(true);
 				navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream) {
 					try {
 						stream.getTracks().forEach(function(track) { track.stop(); });
 					} catch (e) {}
-				}).catch(function() {});
+				}).catch(function() {}).then(function() {
+					if (focus) focus.setCapturing(false);
+				});
 			}
 		})()
 		"""
@@ -188,7 +192,8 @@ func suspend() -> void:
 
 
 func resume() -> void:
-	if not _suspended:
+	# A hold (the pause menu) keeps it released even once the page is visible.
+	if not _suspended or held:
 		return
 	_suspended = false
 	if _recognition == null or not _session_active:
@@ -202,10 +207,12 @@ func _eval_start() -> String:
 	return str(JavaScriptBridge.eval(
 		"""
 		(function() {
+			var focus = window.LQAudioFocus;
 			try {
 				if (!window._godot_speech_recognition) {
 					return "missing";
 				}
+				if (focus) focus.setCapturing(true);
 				window._godot_speech_recognition.start();
 				return "ok";
 			} catch (e) {
@@ -214,6 +221,7 @@ func _eval_start() -> String:
 				if (name === "InvalidStateError" || msg.indexOf("already") !== -1) {
 					return "already";
 				}
+				if (focus) focus.setCapturing(false);
 				return "fail";
 			}
 		})()
@@ -231,6 +239,9 @@ func _eval_stop() -> void:
 		(function() {
 			var r = window._godot_speech_recognition;
 			if (!r) {
+				if (window.LQAudioFocus) {
+					window.LQAudioFocus.setCapturing(false);
+				}
 				return;
 			}
 			try {
@@ -241,6 +252,9 @@ func _eval_stop() -> void:
 				}
 			} catch (e) {
 				console.warn("[WebSTTProvider] releasing recognition failed:", e);
+			}
+			if (window.LQAudioFocus) {
+				window.LQAudioFocus.setCapturing(false);
 			}
 		})()
 		"""
@@ -311,3 +325,12 @@ func _on_js_end(_args: Array) -> void:
 		await get_tree().process_frame
 		if _session_active and not _intentional_stop and not _suspended:
 			_eval_start()
+			return
+	# Ended by itself with nothing to restart: give the audio back to other apps.
+	_release_capture()
+
+
+func _release_capture() -> void:
+	if not _web_runtime():
+		return
+	JavaScriptBridge.eval("if (window.LQAudioFocus) { window.LQAudioFocus.setCapturing(false); }")

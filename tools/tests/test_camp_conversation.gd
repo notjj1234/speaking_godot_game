@@ -47,6 +47,7 @@ func _reset_wallet(points: int = 20) -> void:
 	PlayerManager.bonfire_points = points
 	for stat in ["vitality", "might", "haste", "crit"]:
 		PlayerManager._set_rank(stat, 0)
+	PlayerManager.satchel_rank = 0
 	PlayerManager.INVENTORY_DATA.parse_save_data([])
 	purchases.clear()
 	actions.clear()
@@ -98,6 +99,7 @@ func _ready() -> void:
 	await _test_clarify_and_small_talk()
 	await _test_cook_cap()
 	await _test_fire_action()
+	await _test_purse_and_satchel()
 	await _test_silence()
 	await _test_mic_denied()
 	await _test_error_streak()
@@ -170,7 +172,7 @@ func _test_clarify_and_small_talk() -> void:
 	var clarify: Array = CampLines.npc("smith")["clarify"]
 	_check("clarify: stays in ASK", conv.step() == CampConversation.Step.ASK)
 	_check("clarify: says a clarify line", conv.current_line() in clarify, "line '%s'" % conv.current_line())
-	_check("clarify: no gems change", PlayerManager.bonfire_points == 20)
+	_check("clarify: no coins change", PlayerManager.bonfire_points == 20)
 	conv.submit_transcript("good morning")
 	var reply: String = CampLines.npc("smith")["small_talk"][0]["reply"]
 	_check("small talk: reply", conv.current_line() == reply, "line '%s'" % conv.current_line())
@@ -187,6 +189,51 @@ func _test_cook_cap() -> void:
 	_check("cook: full pack refusal", conv.current_line().begins_with(full), "line '%s'" % conv.current_line())
 	_check("cook: stays in ASK", conv.step() == CampConversation.Step.ASK)
 	conv.leave()
+
+
+## Shops show the coins (and, at the Cook and Pip, the satchel); Pip sells a
+## bigger satchel that lets the Cook sell one more of each heal.
+func _test_purse_and_satchel() -> void:
+	_reset_wallet(40)
+	await _start("smith")
+	_check("purse: the smith shows your coins", DialogSystem.purse_text() == "40 coins", DialogSystem.purse_text())
+	conv.leave()
+	await _start("fire")
+	_check("purse: the fire sells nothing, shows nothing", DialogSystem.purse_text() == "")
+	conv.leave()
+	PlayerManager.INVENTORY_DATA.add_item(load(APPLE), 3)
+	await _start("cook")
+	_check("purse: the cook shows the satchel", DialogSystem.purse_text() == "40 coins  Apples 3/3 (full)  Potions 0/3",
+		DialogSystem.purse_text())
+	conv.submit_transcript("potion")
+	conv.submit_transcript("yes")
+	conv.submit_transcript(_target_from_line())
+	await _frames()
+	_check("purse: updates after a purchase", DialogSystem.purse_text().begins_with("%d coins" % PlayerManager.bonfire_points)
+		and DialogSystem.purse_text().contains("Potions 1/3"), DialogSystem.purse_text())
+	conv.leave()
+	var coins := PlayerManager.bonfire_points
+	await _start("collector")
+	var chips := _chip_texts()
+	_check("pip: sells a bigger satchel", chips.size() == 1 and chips[0] == "A  Bigger satchel - %d coins" % CampShop.price("satchel"),
+		str(chips))
+	var price := CampShop.price("satchel")
+	conv.submit_transcript("a bigger bag please")
+	conv.submit_transcript("yes")
+	conv.submit_transcript(_target_from_line())
+	await _frames()
+	_check("pip: bought it", PlayerManager.satchel_rank == 1
+		and PlayerManager.bonfire_points == coins - (price - CampShop.DISCOUNT), "%d coins" % PlayerManager.bonfire_points)
+	_check("pip: carry one more of each", CampShop.carry_cap() == CampShop.CARRY_CAP + 1)
+	_check("pip: the satchel line shows the new size", DialogSystem.purse_text().contains("Apples 3/4"), DialogSystem.purse_text())
+	_check("pip: the next one costs more", CampShop.price("satchel") > price)
+	conv.leave()
+	_check("cook: sells again once the satchel is bigger", CampShop.refusal("apple") == "")
+	PlayerManager.satchel_rank = PlayerManager.SATCHEL_MAX
+	PlayerManager.bonfire_points = 999
+	_check("pip: maxed out at SATCHEL_MAX", CampShop.refusal("satchel") == "maxed")
+	_check("save: the satchel is saved", int(PlayerManager.bonfire_save_dict().get("satchel", -1)) == PlayerManager.SATCHEL_MAX)
+	PlayerManager.satchel_rank = 0
 
 
 func _test_fire_action() -> void:
@@ -291,7 +338,7 @@ func _test_leave(master: int, master_muted: bool) -> void:
 	_check("leave: Master mute restored", AudioServer.is_bus_mute(master) == master_muted)
 
 
-## Shop chips are plain words a first grader gets ("Hit harder - 2 gems"),
+## Shop chips are plain words a first grader gets ("Hit harder - 2 coins"),
 ## the phrase to say is the same plain words, and the stats behind them hold.
 func _test_stat_chips() -> void:
 	_reset_wallet()
@@ -310,10 +357,10 @@ func _test_stat_chips() -> void:
 	PlayerManager.crit_rank = ranks[2]
 	await _start("smith")
 	var chips := _chip_texts()
-	_check("shop: smith chip A is 'Hit harder - N gems'", chips.size() > 2
-		and str(chips[0]) == "A  Hit harder - %d gems" % CampShop.price("might"), str(chips))
-	_check("shop: smith chip B is 'Lucky hits - N gems'", chips.size() > 2
-		and str(chips[1]) == "B  Lucky hits - %d gems" % CampShop.price("crit"), str(chips))
+	_check("shop: smith chip A is 'Hit harder - N coins'", chips.size() > 2
+		and str(chips[0]) == "A  Hit harder - %d coins" % CampShop.price("might"), str(chips))
+	_check("shop: smith chip B is 'Lucky hits - N coins'", chips.size() > 2
+		and str(chips[1]) == "B  Lucky hits - %d coins" % CampShop.price("crit"), str(chips))
 	_check("shop: chip C opens the weapons", chips.size() > 2 and str(chips[2]) == "C  Weapons", str(chips))
 	for c in chips:
 		_check("shop: no jargon in '%s'" % c, not (str(c).contains("DMG") or str(c).contains("CRIT")
@@ -323,7 +370,7 @@ func _test_stat_chips() -> void:
 	conv.leave()
 	await _start("smith")
 	conv.submit_transcript("lucky hits")
-	_check("shop: crit offer names the price", conv.current_line().contains(str(CampShop.price("crit")) + " gems"),
+	_check("shop: crit offer names the price", conv.current_line().contains(str(CampShop.price("crit")) + " coins"),
 		conv.current_line())
 	conv.leave()
 	await _start("trainer")
@@ -331,7 +378,7 @@ func _test_stat_chips() -> void:
 	_check("shop: trainer chip A is 'More hearts'", chips.size() > 1 and str(chips[0]).begins_with("A  More hearts - "), str(chips))
 	_check("shop: trainer chip B is 'Run faster'", chips.size() > 1 and str(chips[1]).begins_with("B  Run faster - "), str(chips))
 	conv.submit_transcript("run faster")
-	_check("shop: speed offer names the price", conv.current_line().contains(str(CampShop.price("haste")) + " gems"),
+	_check("shop: speed offer names the price", conv.current_line().contains(str(CampShop.price("haste")) + " coins"),
 		conv.current_line())
 	conv.leave()
 	await _start("cook")
@@ -353,7 +400,8 @@ func _test_tap_then_say() -> void:
 	var chips := _chip_texts()
 	_check("say: voice mode shows chips", DialogSystem.choice_row.visible)
 	_check("say: first chip lettered A", chips.size() > 0 and str(chips[0]).begins_with("A  "), str(chips))
-	_check("say: bye chip is D", chips.size() == 4 and chips[3] == "D  Bye", str(chips))
+	_check("say: no Bye chip (Leave ends the talk)", chips.size() == 3
+		and not chips.any(func(t): return str(t).contains("Bye")), str(chips))
 	Sfx.reset_counts()
 	conv.submit_transcript("")
 	conv.submit_transcript("   ")
@@ -466,7 +514,7 @@ func _test_purchase_sounds() -> void:
 	conv.submit_transcript("hit harder")
 	_check("broke: error sound", Sfx.count(&"error") == 1, str(Sfx.count(&"error")))
 	_check("broke: error sound is audible", sfx_bus == -1 or not AudioServer.is_bus_mute(sfx_bus))
-	_check("broke: says how many gems are needed", DialogSystem.toast_text().begins_with("Need"), DialogSystem.toast_text())
+	_check("broke: says how many coins are needed", DialogSystem.toast_text().begins_with("Need"), DialogSystem.toast_text())
 	conv.leave()
 
 

@@ -55,6 +55,8 @@ func _ready() -> void:
 	UiInputRouter.bind_button(load_button, _on_load_pressed)
 	UiInputRouter.bind_button(journal_button, _on_journal_pressed)
 	_add_decorate_button()
+	_offer_home_screen()
+	get_viewport().size_changed.connect(_offer_home_screen)
 	if settings_button:
 		UiInputRouter.bind_button(settings_button, _on_settings_pressed)
 	if _show_exit and exit_button:
@@ -121,6 +123,36 @@ func _add_title_arena() -> void:
 			n.visible = false
 	_fit_title_arena()
 	get_viewport().size_changed.connect(_fit_title_arena)
+
+
+## Once ever, in a Safari tab on an iPhone/iPad held sideways: how to get the
+## game full screen (CoachTips.HOME_SCREEN). Settings -> Reset shows it again.
+func _offer_home_screen() -> void:
+	if not OS.has_feature("web") or not MobileSafeLayout.wants_touch_ui():
+		return
+	if MobileSafeLayout.is_portrait(get_viewport()) or not in_ios_browser_tab():
+		return
+	CoachTips.show_once(self, "home_screen", CoachTips.HOME_SCREEN)
+
+
+## iOS/iPadOS, in Safari rather than opened from a Home Screen icon.
+static func in_ios_browser_tab() -> bool:
+	if not OS.has_feature("web"):
+		return false
+	return bool(JavaScriptBridge.eval(
+		"""
+		(function(){
+			var ua = navigator.userAgent || '';
+			var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+			var app = navigator.standalone === true;
+			try {
+				app = app || window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+			} catch (e) {}
+			return ios && !app;
+		})()
+		""",
+		true
+	))
 
 
 ## Portrait phones: bigger buttons and text (a small menu floated in the

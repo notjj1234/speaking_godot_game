@@ -14,6 +14,8 @@ const BASE_WALK_SPEED := 100.0
 const BASE_ATTACK_DAMAGE := 1
 const HASTE_MAX := 5
 const CRIT_MAX := 5
+## Pip's satchel: each rank carries one more apple and one more potion.
+const SATCHEL_MAX := 5
 
 signal interact_pressed
 ## The held weapon changed (bought, picked up or switched).
@@ -32,6 +34,7 @@ var vitality_rank: int = 0
 var might_rank: int = 0
 var haste_rank: int = 0
 var crit_rank: int = 0
+var satchel_rank: int = 0
 ## Weapons the hero owns (WeaponCatalog ids) and the one in his hand.
 var owned_weapons: PackedStringArray = PackedStringArray([WeaponCatalog.STARTER])
 var equipped_weapon: String = WeaponCatalog.STARTER
@@ -87,6 +90,7 @@ func bonfire_save_dict() -> Dictionary:
 		"might": might_rank,
 		"haste": haste_rank,
 		"crit": crit_rank,
+		"satchel": satchel_rank,
 		"weapons": Array(owned_weapons),
 		"weapon": equipped_weapon,
 		"look": appearance.duplicate(),
@@ -101,6 +105,7 @@ func apply_saved_bonfire(data: Dictionary) -> void:
 	might_rank = maxi(int(data.get("might", 0)), 0)
 	haste_rank = clampi(int(data.get("haste", 0)), 0, HASTE_MAX)
 	crit_rank = clampi(int(data.get("crit", 0)), 0, CRIT_MAX)
+	satchel_rank = clampi(int(data.get("satchel", 0)), 0, SATCHEL_MAX)
 	_apply_saved_weapons(data)
 	_apply_saved_look(data)
 	apply_combat_modifiers()
@@ -331,7 +336,7 @@ func try_upgrade(stat: String, discount: int = 0) -> String:
 		return "Crit is maxed"
 	var cost := maxi(2 + rank - discount, 1)
 	if bonfire_points < cost:
-		return "Not enough gems"
+		return "Not enough coins"
 	bonfire_points -= cost
 	_set_rank(stat, rank + 1)
 	if stat == "vitality":
@@ -349,6 +354,30 @@ func item_count(item_path: String) -> int:
 		if slot.item_data.resource_path == item_path:
 			total += slot.quantity
 	return total
+
+
+## The quick-use heal slots: use one of the item at `item_path` (the same
+## effects as the bag) and take it out of the bag. Returns "" when used,
+## otherwise why not, worded for the player. Unlike the bag, it never spends a
+## heal at full health.
+func use_consumable(item_path: String) -> String:
+	if WordTracker.speech_challenge_active or get_tree().paused:
+		return "Not right now"
+	var slot: SlotData = null
+	for s in INVENTORY_DATA.slots:
+		if s and s.item_data and s.item_data.resource_path == item_path and s.quantity > 0:
+			slot = s
+			break
+	if slot == null:
+		var item := load(item_path) as ItemData
+		var noun := item.name.to_lower() if item else "item"
+		return "No %ss - buy them at camp" % noun
+	if player == null or player.hp >= player.max_hp:
+		return "Already at full health"
+	if not slot.item_data.use():
+		return "Can't use that now"
+	slot.quantity -= 1
+	return ""
 
 
 func _rank_for(stat: String) -> int:

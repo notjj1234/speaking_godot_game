@@ -54,6 +54,10 @@ var _flash_token := 0
 var _collapse_token := 0
 ## Flash tips stay open (they hide themselves instead of shrinking).
 var _pinned := false
+## Optional "Skip" chip on the open bubble (the camp's guided walk).
+var _skip_button: Button
+var _on_skip := Callable()
+const SKIP_SIZE := Vector2(64, 44)
 
 
 func _init() -> void:
@@ -99,6 +103,21 @@ func _build() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint.visible = false
 	column.add_child(_hint)
+
+	_skip_button = Button.new()
+	_skip_button.name = "Skip"
+	_skip_button.text = "Skip"
+	_skip_button.custom_minimum_size = SKIP_SIZE
+	_skip_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_skip_button.focus_mode = Control.FOCUS_NONE
+	_skip_button.add_theme_font_override("font", TutorialDialog.BODY_FONT)
+	_skip_button.add_theme_font_size_override("font_size", 15)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		_skip_button.add_theme_stylebox_override(state, DialogSystem.parchment_style(2, 4, 4))
+	for color in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		_skip_button.add_theme_color_override(color, TutorialDialog.INK)
+	_skip_button.visible = false
+	row.add_child(_skip_button)
 
 	# The pill: portrait + one-line goal, top-left, clear of the hearts (top
 	# centre), the mic/version badges (top right) and the y 52 HUD banner.
@@ -289,8 +308,12 @@ func _pill_width() -> float:
 	var max_w := PILL_MAX_WIDTH
 	if is_inside_tree():
 		var vis := get_viewport().get_visible_rect()
-		var hearts: Rect2 = MobileSafeLayout._hud_rects(vis)[0]
-		max_w = minf(max_w, hearts.position.x - PILL_MARGIN - 6.0)
+		if vis.size.y > vis.size.x:
+			# Portrait: the pill sits under the pause button, below the hearts row.
+			max_w = minf(max_w, vis.size.x - PILL_MARGIN * 2.0)
+		else:
+			var hearts: Rect2 = MobileSafeLayout._hud_rects(vis)[0]
+			max_w = minf(max_w, hearts.position.x - PILL_MARGIN - 6.0)
 	return clampf(w, minf(PILL_MIN_WIDTH, max_w), max_w)
 
 
@@ -339,6 +362,18 @@ func flash(text: String, seconds: float = 5.0) -> void:
 	await get_tree().create_timer(seconds, true, false, true).timeout
 	if token == _flash_token and is_instance_valid(self):
 		clear()
+
+
+## Shows a "Skip" chip on the open bubble that calls `on_skip`; an invalid
+## Callable hides it.
+func set_skip(on_skip: Callable) -> void:
+	_on_skip = on_skip
+	_skip_button.visible = on_skip.is_valid()
+	_sync_router()
+
+
+func skip_button() -> Button:
+	return _skip_button
 
 
 func clear() -> void:
@@ -462,6 +497,15 @@ func _sync_router() -> void:
 		router.bind(_pill, _on_pill_tap)
 	else:
 		router.unbind(_pill)
+	if live and not _collapsed and _skip_button.visible:
+		router.bind(_skip_button, _on_skip_pressed)
+	else:
+		router.unbind(_skip_button)
+
+
+func _on_skip_pressed() -> void:
+	if visible and _on_skip.is_valid():
+		_on_skip.call()
 
 
 func _on_tap() -> void:

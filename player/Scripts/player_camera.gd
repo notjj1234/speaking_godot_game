@@ -82,11 +82,14 @@ func _refit() -> void:
 	if map.size.x <= 0.0 or map.size.y <= 0.0:
 		return
 	var portrait_touch := _fit_touch and view.y > view.x
+	var arena_h := 0.0
+	if portrait_touch:
+		var arena: Rect2 = MobileSafeLayout.layout_touch_controls(get_viewport()).get("arena", Rect2())
+		arena_h = arena.size.y
 	var z := 1.0
 	if map.size.x < view.x or map.size.y < view.y:
 		if portrait_touch:
-			var arena: Rect2 = MobileSafeLayout.layout_touch_controls(get_viewport()).get("arena", Rect2())
-			z = portrait_zoom(view, map.size, arena.size.y)
+			z = portrait_zoom(view, map.size, arena_h)
 		else:
 			z = maxf(1.0, maxf(view.x / map.size.x, view.y / map.size.y))
 		z = minf(z, MAX_COVER_ZOOM)
@@ -101,9 +104,16 @@ func _refit() -> void:
 	if map.size.y < seen.y - 0.5:
 		if portrait_touch:
 			limit_top = int(floor(map.position.y - MobileSafeLayout.PORTRAIT_ARENA_TOP / z))
+			limit_bottom = limit_top + int(ceil(seen.y))
+			# Map taller than the play band (narrow phones): follow the player up
+			# and down too, so the map's bottom can scroll up out from under the
+			# controls instead of staying hidden there.
+			if arena_h > 0.0 and map.size.y * z > arena_h + 0.5:
+				var below_band := (view.y - MobileSafeLayout.PORTRAIT_ARENA_TOP - arena_h) / z
+				limit_bottom = int(ceil(map.end.y + below_band))
 		else:
 			limit_top = int(floor(map.get_center().y - seen.y * 0.5))
-		limit_bottom = limit_top + int(ceil(seen.y))
+			limit_bottom = limit_top + int(ceil(seen.y))
 	else:
 		limit_top = int(map.position.y)
 		limit_bottom = int(map.end.y)
