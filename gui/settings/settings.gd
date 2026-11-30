@@ -40,6 +40,8 @@ func _ready() -> void:
 	_build_difficulty_hint()
 	_style_reset_button()
 	get_viewport().size_changed.connect(_refresh_fullscreen_label)
+	get_viewport().size_changed.connect(_fit_to_view)
+	_fit_to_view()
 
 	_sync_controls()
 
@@ -65,6 +67,20 @@ func _style_reset_button() -> void:
 		reset_button.add_theme_stylebox_override(state, box)
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		reset_button.add_theme_color_override(key, Color.WHITE)
+
+
+## Portrait phones (ViewScale: about 360-430 wide): the panel, sliders and
+## buttons shrink so every row fits the width.
+func _fit_to_view() -> void:
+	var view := get_viewport().get_visible_rect().size
+	var narrow := view.x < 480.0
+	if panel:
+		panel.custom_minimum_size = Vector2(minf(520.0, view.x - 16.0), minf(440.0, view.y - 16.0))
+	for slider in [music_slider, sfx_slider]:
+		slider.custom_minimum_size.x = 110.0 if narrow else 200.0
+	for button in [fullscreen_button, language_button, touch_button, difficulty_button, reset_button, close_button]:
+		if button:
+			button.custom_minimum_size.x = 140.0 if narrow else 180.0
 
 
 ## The real window mode, not just the saved wish (they differ when windowed).

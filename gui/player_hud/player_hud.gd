@@ -23,7 +23,6 @@ const FEEDBACK_DURATION := 0.8
 const MAX_CHALLENGE_TRIES := 3
 const INK := Color(0.13, 0.08, 0.03, 1)
 ## Hearts and the LIFE label drawn a bit bigger (9 px hearts were tiny).
-const HEART_SCALE := 1.25
 const CREAM := Color(0.98, 0.96, 0.9, 1)
 
 var hearts: Array[HeartGUI] = []
@@ -41,6 +40,8 @@ var _stt_plate_clickable := false
 var _stt_indicator_row: HBoxContainer = null
 var _stt_dot: ColorRect = null
 var _stt_label: Label = null
+## Developer mode on the web: is the mic really released? (export/web_shell.html)
+var _mic_debug_label: Label = null
 var _challenge_status_label: Label = null
 var _move_heard_label: Label = null
 var _success_plate: PanelContainer = null
@@ -63,12 +64,26 @@ var _mic_banner_faded := false
 var _mic_banner_token := 0
 var _dialog_open := false
 var mic_banner_fade_sec := 8.0
+## Desktop quick-use heals (bottom-left): apple on use_apple (Q), potion on
+## use_potion (E). Touch devices get them in TouchControls instead.
+var quick_heal_bar: HBoxContainer
+## The speech card's words: the target big and bold (each word turns green once
+## heard), and what the mic heard below it, with the words that match the
+## target highlighted, even inside noise ("um the GARDEN uh"). _heard_final:
+## the attempt ended ("I heard:") rather than still coming in ("Hearing:").
+var _heard_text := ""
+var _heard_final := false
+const WORD_HIT := "#2f7d32"
+const WORD_MISS := "#8a7a66"
+const SPAN_BG := "#cfe8b8"
+const SPAN_INK := "#1f5e22"
+const CAPTION_INK := "#6b5a46"
 const REARM_REFUSAL_WINDOW_MS := 3000
 var _listen_warned: bool = false
 
 @onready var challenge_panel: PanelContainer = $Control/ChallengeCenter/ChallengePanel
-@onready var speech_challenge_label: Label = $Control/ChallengeCenter/ChallengePanel/MarginContainer/ChallengeVBox/SpeechChallengeLabel
-@onready var live_transcript_label: Label = $Control/ChallengeCenter/ChallengePanel/MarginContainer/ChallengeVBox/LiveTranscriptLabel
+@onready var speech_challenge_label: RichTextLabel = $Control/ChallengeCenter/ChallengePanel/MarginContainer/ChallengeVBox/SpeechChallengeLabel
+@onready var live_transcript_label: RichTextLabel = $Control/ChallengeCenter/ChallengePanel/MarginContainer/ChallengeVBox/LiveTranscriptLabel
 @onready var challenge_feedback_label: Label = $Control/ChallengeCenter/ChallengePanel/MarginContainer/ChallengeVBox/ChallengeFeedbackLabel
 @onready var challenge_fallback_row: HBoxContainer = $Control/ChallengeCenter/ChallengePanel/MarginContainer/ChallengeVBox/ChallengeFallbackRow
 @onready var challenge_speak_button: Button = $Control/ChallengeCenter/ChallengePanel/MarginContainer/ChallengeVBox/ChallengeFallbackRow/ChallengeSpeakButton
@@ -99,6 +114,10 @@ func _ready() -> void:
 		if child is HeartGUI:
 			hearts.append(child)
 			child.visible = false
+	var bold := load("res://gui/fonts/Abaddon Bold.ttf")
+	if bold:
+		speech_challenge_label.add_theme_font_override("bold_font", bold)
+		live_transcript_label.add_theme_font_override("bold_font", bold)
 	hide_speech_challenge()
 	challenge_fallback_input.text_submitted.connect(_on_fallback_text_submitted)
 	# Router-bound so a real touch presses it (native buttons only see mice).
@@ -113,12 +132,14 @@ func _ready() -> void:
 	if viewport:
 		viewport.size_changed.connect(_center_life_hud)
 	_create_stt_indicator()
+	_create_mic_debug()
 	_create_challenge_status_label()
 	_create_tries_label()
 	_create_warmup_label()
 	_create_listen_button()
 	_create_word_tiles()
 	_create_voice_commands_panel()
+	_create_quick_heal_bar()
 
 
 func _notification(what: int) -> void:
@@ -137,12 +158,37 @@ func _center_life_hud() -> void:
 		var viewport := get_viewport()
 		if viewport:
 			mid_x = viewport.get_visible_rect().size.x * 0.5
+	var view_w := mid_x * 2.0
+	var heart_scale := MobileSafeLayout.heart_scale_for(view_w)
 	life_sprite.position = Vector2(mid_x, 6)
-	life_sprite.scale = Vector2(HEART_SCALE, HEART_SCALE)
+	life_sprite.scale = Vector2(heart_scale, heart_scale)
 	var row := get_node_or_null("Control/HFlowContainer") as Control
 	if row:
 		row.pivot_offset = Vector2(row.size.x * 0.5, 0.0)
-		row.scale = Vector2(HEART_SCALE, HEART_SCALE)
+		row.scale = Vector2(heart_scale, heart_scale)
+	_fit_to_view(view_w)
+
+
+## Portrait phones (ViewScale, about 360-430 wide): the battle card, the mic
+## banner and the mic plate shrink to the width instead of spilling off it.
+func _fit_to_view(view_w: float) -> void:
+	var card_w := minf(480.0, view_w - 24.0)
+	if challenge_panel:
+		challenge_panel.custom_minimum_size.x = card_w
+	for label in [speech_challenge_label, live_transcript_label, challenge_feedback_label]:
+		if label:
+			label.custom_minimum_size.x = card_w - 40.0
+	if voice_only_banner:
+		var half := minf(250.0, (view_w - 24.0) * 0.5)
+		voice_only_banner.offset_left = -half
+		voice_only_banner.offset_right = half
+	if _stt_plate:
+		var plate_w := MobileSafeLayout.stt_plate_width(view_w)
+		_stt_plate.offset_left = -8.0 - plate_w
+		if _stt_label:
+			_stt_label.add_theme_font_size_override("font_size", 14 if plate_w >= 168.0 else 12)
+	if _mic_debug_label:
+		_mic_debug_label.offset_left = -8.0 - maxf(MobileSafeLayout.stt_plate_width(view_w), 140.0)
 
 
 func show_voice_only_banner() -> void:
@@ -212,11 +258,63 @@ func _hook_dialog_signals() -> void:
 func _on_dialog_opened() -> void:
 	_dialog_open = true
 	_refresh_mic_banner()
+	refresh_quick_heal()
 
 
 func _on_dialog_closed() -> void:
 	_dialog_open = false
 	_refresh_mic_banner()
+	refresh_quick_heal()
+
+
+func _create_quick_heal_bar() -> void:
+	var control := get_node_or_null("Control") as Control
+	if control == null:
+		return
+	quick_heal_bar = HBoxContainer.new()
+	quick_heal_bar.name = "QuickHealBar"
+	quick_heal_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quick_heal_bar.add_theme_constant_override("separation", 8)
+	quick_heal_bar.anchor_top = 1.0
+	quick_heal_bar.anchor_bottom = 1.0
+	quick_heal_bar.offset_left = 8.0
+	quick_heal_bar.offset_top = -8.0 - QuickHealSlot.SLOT_SIZE.y
+	quick_heal_bar.offset_right = 8.0 + QuickHealSlot.SLOT_SIZE.x * 2 + 8.0
+	quick_heal_bar.offset_bottom = -8.0
+	quick_heal_bar.add_child(QuickHealSlot.make(QuickHealSlot.APPLE, &"use_apple", true))
+	quick_heal_bar.add_child(QuickHealSlot.make(QuickHealSlot.POTION, &"use_potion", true))
+	control.add_child(quick_heal_bar)
+	var level_manager := get_node_or_null("/root/LevelManager")
+	if level_manager and level_manager.has_signal("level_loaded"):
+		level_manager.level_loaded.connect(refresh_quick_heal)
+	var viewport := get_viewport()
+	if viewport:
+		viewport.size_changed.connect(refresh_quick_heal)
+	refresh_quick_heal()
+
+
+## Desktop only (touch shows them in the cluster), in the horde only (elsewhere
+## a death refills HP), and out of the way of a dialog or the speech card.
+func _quick_heal_allowed() -> bool:
+	var card_up := challenge_panel != null and challenge_panel.visible
+	return WeaponDrops.in_horde(get_tree()) and not _dialog_open and not card_up
+
+
+func refresh_quick_heal() -> void:
+	if quick_heal_bar:
+		quick_heal_bar.visible = _quick_heal_allowed() and not MobileSafeLayout.wants_touch_ui()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var path := ""
+	if event.is_action_pressed(&"use_apple"):
+		path = QuickHealSlot.APPLE
+	elif event.is_action_pressed(&"use_potion"):
+		path = QuickHealSlot.POTION
+	if path == "" or get_tree().paused or not _quick_heal_allowed():
+		return
+	get_viewport().set_input_as_handled()
+	QuickHealSlot.use(path)
 
 
 func show_voice_commands_list() -> void:
@@ -370,13 +468,13 @@ func show_speech_challenge(sentence: String, title: String = "") -> void:
 	target_sentence = sentence
 	_listen_armed = true
 	challenge_panel.visible = true
-	speech_challenge_label.text = "Say: " + sentence
 	speech_challenge_label.visible = true
 	if challenge_title_label:
 		challenge_title_label.text = title
 		challenge_title_label.visible = title != ""
-	live_transcript_label.text = ""
-	live_transcript_label.visible = false
+	_heard_text = ""
+	_heard_final = false
+	_render_challenge_words()
 	challenge_feedback_label.text = ""
 	challenge_feedback_label.visible = false
 	_refresh_warmup_label()
@@ -390,6 +488,7 @@ func show_speech_challenge(sentence: String, title: String = "") -> void:
 	set_challenge_tries(_challenge_tries_remaining)
 	set_stt_state(_stt_state)
 	_refresh_mic_banner()
+	refresh_quick_heal()
 
 
 ## Music stays low while a challenge is up: out of the mic, the pronunciation
@@ -431,6 +530,8 @@ func hide_speech_challenge() -> void:
 		challenge_panel.visible = false
 	if speech_challenge_label:
 		speech_challenge_label.visible = false
+	_heard_text = ""
+	_heard_final = false
 	if live_transcript_label:
 		live_transcript_label.text = ""
 		live_transcript_label.visible = false
@@ -449,6 +550,7 @@ func hide_speech_challenge() -> void:
 	_refresh_listen_button()
 	set_stt_state(_stt_state)
 	_refresh_mic_banner()
+	refresh_quick_heal()
 
 
 ## The typing box is developer-only (typed_test_input): players never see it.
@@ -596,8 +698,9 @@ func _submit_fallback_text(text: String) -> void:
 func update_live_transcript(transcript: String) -> void:
 	var heard := transcript.strip_edges()
 	if challenge_panel and challenge_panel.visible:
-		live_transcript_label.text = heard
-		live_transcript_label.visible = not heard.is_empty()
+		_heard_text = heard
+		_heard_final = false
+		_render_challenge_words()
 		return
 	_set_move_heard(heard)
 
@@ -616,12 +719,62 @@ func _set_move_heard(heard: String) -> void:
 
 
 func _mark_heard_line() -> void:
-	if live_transcript_label == null:
+	if _heard_text.is_empty() or _heard_final:
 		return
-	var heard := live_transcript_label.text.strip_edges()
-	if heard.is_empty() or heard.begins_with("Heard:"):
+	_heard_final = true
+	_render_challenge_words()
+
+
+## Bigger for a single word, smaller for a sentence (it wraps inside 440 px).
+static func _target_font_size(sentence: String) -> int:
+	if sentence.length() <= 12:
+		return 34
+	if sentence.length() <= 24:
+		return 28
+	return 22
+
+
+## Player text inside BBCode: "[" would start a tag.
+static func _bb(text: String) -> String:
+	return text.replace("[", "[lb]")
+
+
+func _render_challenge_words() -> void:
+	if speech_challenge_label == null or live_transcript_label == null:
 		return
-	live_transcript_label.text = "Heard: " + heard
+	var target_words := target_sentence.split(" ", false)
+	var heard_words := _heard_text.split(" ", false)
+	var m := PhoneticMatcher.match_words(heard_words, target_words)
+	var target_hits: Array = m["target_hits"]
+	var parts: PackedStringArray = []
+	for i in target_words.size():
+		var w := _bb(target_words[i])
+		parts.append("[color=%s]%s[/color]" % [WORD_HIT, w] if target_hits[i] else w)
+	speech_challenge_label.text = "[center][font_size=15][color=%s]Say this:[/color][/font_size]\n[font_size=%d][b]%s[/b][/font_size][/center]" % [
+		CAPTION_INK, _target_font_size(target_sentence), " ".join(parts)]
+	if heard_words.is_empty():
+		live_transcript_label.text = ""
+		live_transcript_label.visible = false
+		return
+	# The run of heard words that matches the whole target gets one highlight
+	# block; other words that match a target word are green, the rest muted.
+	var span: Vector2i = m["span"]
+	var heard_hits: Array = m["heard_hits"]
+	var out: PackedStringArray = []
+	var i := 0
+	while i < heard_words.size():
+		if i == span.x:
+			var run: PackedStringArray = []
+			for k in span.y:
+				run.append(_bb(heard_words[i + k]))
+			out.append("[bgcolor=%s][color=%s][b] %s [/b][/color][/bgcolor]" % [SPAN_BG, SPAN_INK, " ".join(run)])
+			i += span.y
+			continue
+		var w := _bb(heard_words[i])
+		out.append("[color=%s][b]%s[/b][/color]" % [WORD_HIT, w] if heard_hits[i] else "[color=%s]%s[/color]" % [WORD_MISS, w])
+		i += 1
+	live_transcript_label.text = "[center][font_size=13][color=%s]%s[/color][/font_size]  %s[/center]" % [
+		CAPTION_INK, "I heard:" if _heard_final else "Hearing:", " ".join(out)]
 	live_transcript_label.visible = true
 
 
@@ -1177,6 +1330,63 @@ func _create_stt_indicator() -> void:
 	_stt_plate.add_child(_stt_indicator_row)
 	control.add_child(_stt_plate)
 	set_stt_state(SttState.STT_IDLE)
+
+
+func _create_mic_debug() -> void:
+	var control := get_node_or_null("Control") as Control
+	if control == null or not OS.has_feature("web"):
+		return
+	_mic_debug_label = Label.new()
+	_mic_debug_label.name = "MicDebug"
+	_mic_debug_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mic_debug_label.anchor_left = 1.0
+	_mic_debug_label.anchor_right = 1.0
+	_mic_debug_label.offset_left = -176.0
+	_mic_debug_label.offset_top = 40.0
+	_mic_debug_label.offset_right = -8.0
+	_mic_debug_label.offset_bottom = 56.0
+	_mic_debug_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_mic_debug_label.add_theme_font_size_override("font_size", 11)
+	_mic_debug_label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.02, 1))
+	_mic_debug_label.add_theme_constant_override("outline_size", 3)
+	_mic_debug_label.visible = false
+	control.add_child(_mic_debug_label)
+	var timer := Timer.new()
+	timer.name = "MicDebugTimer"
+	timer.wait_time = 0.5
+	timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	timer.timeout.connect(_refresh_mic_debug)
+	add_child(timer)
+	timer.start()
+
+
+func _refresh_mic_debug() -> void:
+	_mic_debug_label.visible = typed_test_input
+	if not typed_test_input:
+		return
+	var status := str(JavaScriptBridge.eval("window.LQAudioFocus ? window.LQAudioFocus.status() : ''", true))
+	var stt := get_node_or_null("/root/STTManager")
+	var held: bool = stt != null and stt.has_method("mic_held") and stt.mic_held()
+	_mic_debug_label.text = mic_debug_text(status, held)
+	_mic_debug_label.add_theme_color_override("font_color",
+			Color(1, 0.55, 0.3) if _mic_debug_label.text.begins_with("mic ●") else Color(0.75, 0.95, 0.75))
+
+
+## "mic ● 1 track play-and-record" while anything listens, "mic ○ ambient" when
+## everything is released. `status` is LQAudioFocus.status() (JSON).
+static func mic_debug_text(status: String, held: bool) -> String:
+	var data = JSON.parse_string(status) if status != "" else null
+	if not (data is Dictionary):
+		return "mic ? (no focus guard)"
+	var tracks := int(data.get("tracks", 0))
+	var live: bool = bool(data.get("capturing", false)) or tracks > 0
+	var text := "mic %s" % ("●" if live else "○")
+	if tracks > 0:
+		text += " %d track%s" % [tracks, "" if tracks == 1 else "s"]
+	text += " " + str(data.get("session", "n/a"))
+	if held:
+		text += " (paused)"
+	return text
 
 
 func _challenge_status_text(state: SttState) -> String:

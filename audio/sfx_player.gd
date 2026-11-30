@@ -14,6 +14,9 @@ const HEAVY_DB := 4.0
 const COOLDOWN_SEC := 0.06
 const COOLDOWN_BY_FAMILY := {"attack": 0.5, "hurt": 0.3, "death": 1.0}
 const FALLBACK := {"weapon": "stick", "enemy": "slime"}
+## The hero's girl / boy barks (attack, hurt, death). Off for now: players
+## didn't want them. The sounds are still generated; set true to bring them back.
+var hero_voices := false
 
 var last_cue: StringName = &""
 var _streams: Dictionary = {}
@@ -119,6 +122,8 @@ func play_combat(id: StringName, heavy: bool = false) -> bool:
 
 ## The hero's voice (girl / boy from the look): "attack", "hurt", "death".
 func play_voice(event: String) -> bool:
+	if not hero_voices:
+		return false
 	var body := "girl" if LookCatalog.is_girl(PlayerManager.appearance) else "boy"
 	return play_combat(StringName("voice_%s_%s" % [body, event]))
 

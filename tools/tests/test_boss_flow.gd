@@ -109,7 +109,7 @@ func _run() -> void:
 	_check("camp knows it was a victory", camp.call("is_victory") and int(camp.get("victory_gems")) == 10,
 			str(camp.get("victory_gems")))
 	var expected := 10 + gems_before
-	_check("victory: +10 gems", PlayerManager.bonfire_points == expected,
+	_check("victory: +10 coins", PlayerManager.bonfire_points == expected,
 			"points %d want %d" % [PlayerManager.bonfire_points, expected])
 
 	SaveManager.load_game()

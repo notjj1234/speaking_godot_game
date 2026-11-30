@@ -29,6 +29,6 @@ enum Style { SLASH, THRUST, CHOP, CAST }
 @export var grip: Vector2 = Vector2(7.5, 24)
 ## Words that pick it at the Smith ("axe", "big axe").
 @export var phrases: PackedStringArray = []
-## The Smith's offer, formatted with the price ("%d gems. Deal?").
+## The Smith's offer, formatted with the price ("%d coins. Deal?").
 @export var offer_line: String = ""
 @export var done_line: String = ""

@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = "hammer"
 display_name = "Hammer"
-price = 14
+price = 450
 damage_bonus = 3
 reach_bonus = -2.0
 hit_radius = 26.0
@@ -18,5 +18,5 @@ sparkles = false
 texture = ExtResource("2")
 grip = Vector2(7.5, 21)
 phrases = PackedStringArray("hammer", "big hammer", "mallet")
-offer_line = "The big hammer - slow, but SMASH. %d gems. Deal?"
+offer_line = "The big hammer - slow, but SMASH. %d coins. Deal?"
 done_line = "Smash 'em flat."

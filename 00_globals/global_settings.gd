@@ -265,6 +265,7 @@ func reset_progress() -> void:
 		player_mgr.might_rank = 0
 		player_mgr.haste_rank = 0
 		player_mgr.crit_rank = 0
+		player_mgr.satchel_rank = 0
 		player_mgr.owned_weapons = PackedStringArray([WeaponCatalog.STARTER])
 		player_mgr.equipped_weapon = WeaponCatalog.STARTER
 		player_mgr.weapon_changed.emit(WeaponCatalog.STARTER)

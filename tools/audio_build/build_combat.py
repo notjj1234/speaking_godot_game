@@ -305,19 +305,42 @@ def thud(f0: float, f1: float, dur: float) -> list[float]:
 	return shape(sine(f0, f1, dur, 0.4), env(n, 0.002, 0.02, 1.6))
 
 
+def knock(f: float, dur: float, ratios=(1.0, 2.7), q: float = 6.0) -> list[float]:
+	"""Wood: one noise burst through narrow band-passes at inharmonic modes,
+	with a fast decay. A steady pitch (no glide), so it never reads as a zap."""
+	n = n_of(dur)
+	burst = white(n)
+	modes = mix(*[gain(filt(burst, "bp", f * r, None, q), 1.0 / (1 + k)) for k, r in enumerate(ratios)])
+	return shape(modes, env(n, 0.0008, 0.01, 3.0))
+
+
+def body(dur: float, cutoff: float) -> list[float]:
+	"""A toneless thump: low-passed noise with a punchy envelope."""
+	n = n_of(dur)
+	return shape(filt(white(n), "lp", cutoff), env(n, 0.002, 0.02, 2.0))
+
+
+def boom(f: float, dur: float) -> list[float]:
+	"""A fixed low sine (no pitch drop) that dies fast: weight under a thud."""
+	n = n_of(dur)
+	return shape(sine(f, f, dur), env(n, 0.002, 0.02, 2.5))
+
+
 def weapon(wid: str, kind: str, v: int) -> list[float]:
 	j = 1.0 + (v - 0.5) * 0.08
 	if kind == "swing":
 		if wid == "stick":
-			return whoosh(0.2, 900 * j, 1500 * j, 1.0, 0.8)
+			# A light stick: a short, low, airy whoosh.
+			return whoosh(0.18, 450 * j, 650 * j, 0.8, 0.7)
 		if wid == "sword":
 			return mix(whoosh(0.24, 1800 * j, 3200 * j, 1.6), gain(filt(white(n_of(0.24)), "hp", 5000), 0.05))
 		if wid == "spear":
-			return seq(whoosh(0.13, 1400 * j, 2600 * j, 2.2, 1.0), silence(0.02))
+			# A quick, tight thrust.
+			return seq(whoosh(0.12, 1500 * j, 2300 * j, 2.4, 1.0), silence(0.02))
 		if wid == "axe":
 			return whoosh(0.34, 500 * j, 280 * j, 1.0)
 		if wid == "hammer":
-			return mix(whoosh(0.42, 380 * j, 180 * j, 0.9), gain(thud(70, 50, 0.42), 0.15))
+			return mix(whoosh(0.42, 380 * j, 180 * j, 0.9), gain(body(0.42, 120), 0.2))
 		# staff: a rising sparkly cast.
 		notes = [523, 659, 784, 1047] if v == 0 else [587, 740, 880, 1175]
 		arp = seq(*[shape(tri(f, 0.06), env(n_of(0.06), 0.002, 0.01, 0.6)) for f in notes])
@@ -325,23 +348,29 @@ def weapon(wid: str, kind: str, v: int) -> list[float]:
 		return mix(gain(arp, 0.7), sweep)
 	# impacts
 	if wid == "stick":
-		return mix(gain(thud(420 * j, 300 * j, 0.09), 0.9), gain(click(0.02, 1800 * j), 0.6))
+		# A dull wooden knock.
+		return mix(gain(knock(700 * j, 0.07, (1.0, 2.7), 7.0), 1.0), gain(body(0.06, 600), 0.5))
 	if wid == "sword":
+		# Steel: a bright click and a ringing clang over a short thump.
 		return mix(gain(click(0.03, 3500 * j, 1.0), 0.8), gain(ring(1250 * j, 0.32, decay=4.0), 0.45),
-				gain(thud(180, 90, 0.08), 0.4))
+				gain(body(0.06, 900), 0.35))
 	if wid == "spear":
-		return mix(gain(click(0.02, 2500 * j, 2.0), 0.9), gain(thud(260 * j, 120, 0.12), 0.8))
+		# The point bites ("tk"), the wooden shaft knocks.
+		return mix(gain(click(0.02, 2500 * j, 2.0), 0.8), gain(knock(520 * j, 0.08, (1.0, 2.9), 6.0), 0.7),
+				gain(body(0.05, 700), 0.3))
 	if wid == "axe":
+		# A heavy chop: a deep thump, a low wooden knock, then splinters.
 		crack = seq(*[gain(click(0.012, 1200 + rng.random() * 1500), 0.7) for _ in range(4)])
-		return mix(gain(thud(150 * j, 60, 0.22), 1.0), gain(filt(white(n_of(0.1)), "lp", 1500), 0.4), at(0.02, crack))
+		return mix(gain(body(0.18, 400), 1.0), gain(knock(180 * j, 0.12, (1.0, 2.3), 5.0), 0.7), at(0.02, crack))
 	if wid == "hammer":
-		return mix(gain(thud(110 * j, 40, 0.35), 1.0), gain(ring(620 * j, 0.3, (1.0, 2.4), 5.0), 0.3),
-				gain(filt(white(n_of(0.12)), "lp", 900), 0.5))
-	# staff bolt: a sparkly zap pop.
-	zap = shape(square(1600 * j, 300, 0.14, 0.3), env(n_of(0.14), 0.001, 0.01, 1.5))
+		# A deep, heavy thud with a little iron ring.
+		return mix(gain(body(0.3, 250), 1.0), gain(boom(58 * j, 0.3), 0.8),
+				gain(ring(620 * j, 0.3, (1.0, 2.4), 5.0), 0.25), gain(filt(white(n_of(0.12)), "lp", 900), 0.4))
+	# staff bolt: a soft magic pop with sparks (the one weapon allowed to zap).
+	zap = shape(square(1100 * j, 500, 0.14, 0.3), env(n_of(0.14), 0.001, 0.01, 1.5))
 	sparks = mix(*[at(rng.random() * 0.15, shape(sine(f, f, 0.03), env(n_of(0.03), 0.001, 0.005, 1.0)))
 			for f in [rng.uniform(2500, 5000) for _ in range(6)]])
-	return mix(gain(filt(zap, "lp", 4000), 0.6), gain(sparks, 0.35))
+	return mix(gain(filt(zap, "lp", 3000), 0.6), gain(sparks, 0.35))
 
 
 # ------------------------------------------------------------------------- enemies

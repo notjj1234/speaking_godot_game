@@ -12,6 +12,9 @@ var do_behavior: bool = true
 var _player_in_range: bool = false
 ## Track that was playing before this NPC's theme took over.
 var _music_before: StringName = &""
+## Above the head, clear of the "Talk" prompt.
+const BADGE_HEIGHT := -70.0
+var job_badge: JobBadge
 
 @export var npc_resource: NPCResource: set = _set_npc_resource
 
@@ -29,6 +32,10 @@ func _ready() -> void:
 		interact_area.area_exited.connect(_on_area_exit)
 	if prompt_label:
 		prompt_label.visible = false
+		prompt_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	if npc_resource and npc_resource.job_icon:
+		job_badge = JobBadge.make(npc_resource.job_icon, npc_resource.job_word, BADGE_HEIGHT)
+		add_child(job_badge)
 	do_behavior_enabled.emit()
 	pass
 	
@@ -158,6 +165,9 @@ func _restore_music() -> void:
 func _set_prompt_visible(show_prompt: bool) -> void:
 	if prompt_label:
 		prompt_label.visible = show_prompt and not PlayerManager.dialog_open
+		# Desktop names the key; touch has the Talk button.
+		var key := QuickHealSlot.key_text(&"interact")
+		prompt_label.text = "Talk" if MobileSafeLayout.wants_touch_ui() or key == "" else "Talk [%s]" % key
 
 
 func _set_talk_button(active: bool) -> void:

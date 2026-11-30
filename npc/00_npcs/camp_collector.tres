@@ -1,13 +1,17 @@
-[gd_resource type="Resource" script_class="NPCResource" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="NPCResource" load_steps=5 format=3]
 
 [ext_resource type="Script" uid="uid://bnxcct0tps4vp" path="res://npc/scripts/npc_resource.gd" id="1_res"]
 [ext_resource type="Texture2D" path="res://npc/sprites/hero_style/collector.png" id="2_sprite"]
 [ext_resource type="Texture2D" path="res://npc/sprites/portraits/collector_portrait.png" id="3_portrait"]
+[ext_resource type="Texture2D" uid="uid://bn6kdcners7dq" path="res://npc/sprites/job_icons/satchel.png" id="9_job"]
 
 [resource]
 script = ExtResource("1_res")
 npc_name = "Pip the Collector"
 sprite = ExtResource("2_sprite")
 portrait = ExtResource("3_portrait")
+conversation_id = "collector"
 dialog_lines = PackedStringArray("Hi! I collect shiny things. Stickers too!", "Open treasure chests to find rare stickers.", "Then decorate your title screen: tap Decorate on the main menu.", "Bosses always drop a big chest at camp. Go get it!")
+job_icon = ExtResource("9_job")
+job_word = "Bigger bag"
 metadata/_custom_type_script = "uid://bnxcct0tps4vp"

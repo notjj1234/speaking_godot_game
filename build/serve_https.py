@@ -259,6 +259,7 @@ class MountedHandler(http.server.SimpleHTTPRequestHandler):
 		**http.server.SimpleHTTPRequestHandler.extensions_map,
 		".wasm": "application/wasm",
 		".pck": "application/octet-stream",
+		".webmanifest": "application/manifest+json",
 	}
 
 	def setup(self) -> None:
@@ -308,11 +309,13 @@ def _print_help(ips: list[str], mdns: str | None, cert_path: str, note: str) -> 
 	if names:
 		print(f"Names:       {names}")
 	print()
-	print(f"  💻 On this Mac     https://127.0.0.1:{PORT}/")
+	# play_in_browser.py --dev passes ?dev=1 (developer mode), otherwise ?dev=0.
+	query = os.environ.get("LQ_QUERY", "")
+	print(f"  💻 On this Mac     https://127.0.0.1:{PORT}/{query}")
 	if base:
-		print(f"  📱 On your phone   {base}/")
+		print(f"  📱 On your phone   {base}/{query}")
 	if mdns:
-		print(f"                     https://{mdns}:{PORT}/   (same Wi-Fi)")
+		print(f"                     https://{mdns}:{PORT}/{query}   (same Wi-Fi)")
 	print()
 	print("iPhone / iPad — Safari")
 	print(f"  1. Open the phone URL. On the warning tap \"Show Details\" → \"visit this website\".")

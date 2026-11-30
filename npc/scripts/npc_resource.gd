@@ -11,3 +11,7 @@ class_name NPCResource extends Resource
 @export var conversation_id: String = ""
 ## MusicManager track played while you talk to this NPC (empty: keep the level's).
 @export var music_track: StringName = &""
+## Camp: the badge over the head that shows this NPC's job (JobBadge), and the
+## word under it ("Weapons"). No icon: no badge.
+@export var job_icon: Texture2D
+@export var job_word: String = ""

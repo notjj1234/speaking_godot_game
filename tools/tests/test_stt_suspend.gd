@@ -13,6 +13,7 @@ var failures := 0
 class CountingWebProvider extends WebSTTProvider:
 	var starts := 0
 	var releases := 0
+	var capture_releases := 0
 
 	func _web_runtime() -> bool:
 		return true
@@ -26,6 +27,9 @@ class CountingWebProvider extends WebSTTProvider:
 
 	func _eval_stop() -> void:
 		releases += 1
+
+	func _release_capture() -> void:
+		capture_releases += 1
 
 
 class FakePlugin extends RefCounted:
@@ -53,6 +57,11 @@ func _ready() -> void:
 	_native_provider("android", AndroidSTTProvider.new())
 	_native_provider("ios", IosSTTProvider.new())
 	_manager_forwards_app_lifecycle()
+	await _web_end_releases_capture()
+	_manager_holds()
+	_native_hold()
+	_pause_menu_holds()
+	_dev_readout()
 	print("RESULT passes=%d failures=%d" % [passes, failures])
 	get_tree().quit(1 if failures else 0)
 
@@ -137,3 +146,94 @@ func _manager_forwards_app_lifecycle() -> void:
 	_check("manager: app resumed resumes the provider", not fake._suspended and fake.starts == 2)
 	STTManager.provider = saved
 	fake.free()
+
+
+
+func _web_end_releases_capture() -> void:
+	var web := CountingWebProvider.new()
+	add_child(web)
+	web._recognition = RefCounted.new()
+	web.listen()
+	web._session_active = false
+	web._on_js_end([])
+	_check("web: recognition ending by itself hands the audio back", web.capture_releases == 1,
+			"capture_releases=%d" % web.capture_releases)
+	web.listen()
+	web._on_js_end([])
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("web: a restarted listen keeps the audio", web.capture_releases == 1 and web.starts == 3,
+			"capture_releases=%d starts=%d" % [web.capture_releases, web.starts])
+	web.queue_free()
+
+
+func _manager_holds() -> void:
+	var fake := CountingWebProvider.new()
+	fake._recognition = RefCounted.new()
+	var saved = STTManager.provider
+	STTManager.provider = fake
+	fake.listen()
+	STTManager.hold_mic(&"a")
+	_check("hold: releases the mic", fake._suspended and fake.releases == 1 and STTManager.mic_held())
+	fake.resume()
+	_check("hold: page visible again does not take the mic back", fake._suspended and fake.starts == 1)
+	STTManager.hold_mic(&"b")
+	STTManager.release_hold(&"a")
+	_check("hold: one of two holds released keeps it off", fake._suspended and fake.starts == 1)
+	STTManager.release_hold(&"a")
+	_check("hold: releasing twice is harmless", fake._suspended and fake.starts == 1)
+	STTManager.release_hold(&"b")
+	_check("hold: last release resumes the wanted listen", not fake._suspended and fake.starts == 2
+			and not STTManager.mic_held(), "starts=%d" % fake.starts)
+
+	fake.stop()
+	STTManager.hold_mic(&"a")
+	STTManager.release_hold(&"a")
+	_check("hold: nothing wanted, nothing starts", fake.starts == 2, "starts=%d" % fake.starts)
+	STTManager.provider = saved
+	fake.free()
+
+
+func _native_hold() -> void:
+	var provider := AndroidSTTProvider.new()
+	var plugin := FakePlugin.new()
+	provider.set("_plugin", plugin)
+	var saved = STTManager.provider
+	STTManager.provider = provider
+	provider.listen()
+	STTManager.hold_mic(&"pause")
+	_check("native hold: stops the plugin", plugin.stops == 1)
+	STTManager.notification(NOTIFICATION_APPLICATION_RESUMED)
+	_check("native hold: app return while held stays off", plugin.listens == 1)
+	STTManager.release_hold(&"pause")
+	_check("native hold: release restarts the listen", plugin.listens == 2, "listens=%d" % plugin.listens)
+	STTManager.provider = saved
+	provider.free()
+
+
+func _pause_menu_holds() -> void:
+	var fake := CountingWebProvider.new()
+	fake._recognition = RefCounted.new()
+	var saved = STTManager.provider
+	STTManager.provider = fake
+	fake.listen()
+	PauseMenu.show_pause_menu()
+	_check("pause: opening the menu releases the mic", fake._suspended and STTManager.mic_held())
+	PauseMenu.hide_pause_menu()
+	_check("pause: closing it resumes the Mic toggle's listen", not fake._suspended and fake.starts == 2
+			and not STTManager.mic_held(), "starts=%d" % fake.starts)
+	PauseMenu.hide_pause_menu()
+	_check("pause: closing again changes nothing", fake.starts == 2)
+	STTManager.provider = saved
+	fake.free()
+
+
+
+func _dev_readout() -> void:
+	var idle := PlayerHud.mic_debug_text('{"capturing":false,"tracks":0,"session":"ambient"}', false)
+	_check("readout: released mic", idle == "mic ○ ambient", idle)
+	var live := PlayerHud.mic_debug_text('{"capturing":true,"tracks":1,"session":"play-and-record"}', false)
+	_check("readout: live mic", live == "mic ● 1 track play-and-record", live)
+	var stray := PlayerHud.mic_debug_text('{"capturing":false,"tracks":2,"session":"auto"}', true)
+	_check("readout: a leftover track still shows ●", stray == "mic ● 2 tracks auto (paused)", stray)
+	_check("readout: no shell guard", PlayerHud.mic_debug_text("", false) == "mic ? (no focus guard)")

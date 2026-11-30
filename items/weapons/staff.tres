@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = "staff"
 display_name = "Magic staff"
-price = 12
+price = 350
 damage_bonus = 2
 reach_bonus = 4.0
 hit_radius = 20.0
@@ -20,5 +20,5 @@ sparkles = true
 texture = ExtResource("2")
 grip = Vector2(7.5, 22)
 phrases = PackedStringArray("staff", "magic staff", "magic", "wand")
-offer_line = "A magic staff - it sparkles! %d gems. Deal?"
+offer_line = "A magic staff - it sparkles! %d coins. Deal?"
 done_line = "Sparkly. Don't ask me how it works."

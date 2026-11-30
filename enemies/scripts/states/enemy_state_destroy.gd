@@ -93,7 +93,8 @@ func drop_items() -> void:
 
 ## Rare weapon drop (always from a boss while any are left): horde only.
 func _drop_weapon() -> void:
-	var id := WeaponDrops.roll(enemy.is_boss(), WeaponDrops.rng, WeaponDrops.in_horde(get_tree()))
+	var id := WeaponDrops.roll(enemy.is_boss(), WeaponDrops.rng, WeaponDrops.in_horde(get_tree()),
+		WordTracker.horde_stage)
 	if id == "":
 		return
 	var drop: ItemPickup = PICKUP.instantiate() as ItemPickup

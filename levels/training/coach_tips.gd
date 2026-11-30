@@ -6,11 +6,14 @@ extends RefCounted
 
 const TIP_SECONDS := 6.0
 
-const CAMP_AFTER_DEATH := "You fell, but your gems became points. Spend them here, then head back to the fire."
+const CAMP_AFTER_DEATH := "You fell, but you kept your coins. Spend them here, then head back to the fire."
 const SHOP_READY := "You can afford an upgrade! Talk to the Smith or the Trainer."
 const FIRST_BOSS := "A boss! Three health bars, and each one ends with a word challenge."
 const NEW_ARENA := "New area! Enemies here are tougher."
 const PRACTICE_PAD := "Practise on the slime, then walk onto the glowing START square when you're ready."
+## iPhone/iPad Safari in landscape loses about a quarter of the height to the
+## address and tab bars; a Home Screen web app has none (export/web_shell.html).
+const HOME_SCREEN := "Want full screen? In Safari tap Share, then Add to Home Screen, and play from the new icon."
 
 
 static func show_once(host: Node, id: String, text: String) -> bool:

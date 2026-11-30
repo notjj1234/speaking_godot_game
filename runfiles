@@ -18,3 +18,24 @@ python3 tools/web/play_in_browser.py --phone
 
 
 
+Developer mode: every speech challenge gets a typing box, so you type the
+answer instead of saying it. The plain commands above switch it back off.
+
+python3 tools/web/play_in_browser.py --dev
+
+py tools/web/play_in_browser.py --dev
+
+
+python3 tools/web/play_in_browser.py --phone --dev
+
+(Already in the game? Ctrl+` toggles developer mode on a keyboard; on a phone,
+tap the version badge 5 times.)
+
+
+
+Phone full screen (no Safari bars, best in landscape):
+1. Start the phone server (python3 tools/web/play_in_browser.py --phone).
+2. On the phone, open the /cert.crt link it prints and trust the certificate
+   (the server prints the iPhone steps). Safari stops saying "Not secure".
+3. Open the game URL, tap Share -> Add to Home Screen, then play from the
+   new Loqui Quest icon.

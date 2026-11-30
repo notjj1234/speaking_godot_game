@@ -69,6 +69,12 @@ var _say_center: CenterContainer = null
 var _toast: PanelContainer = null
 var _toast_label: Label = null
 var _toast_tween: Tween = null
+## Shops: the player's coins (coin icon + "42 coins") and, at the Cook and Pip,
+## the satchel below it ("Apples 2/3  Potions 3/3 (full)"), at the name row's
+## right. Two short lines, so it fits beside the name on a phone.
+var purse_row: VBoxContainer = null
+var purse_label: Label = null
+var bag_label: Label = null
 var _say_phrase := ""
 var _say_listening := false
 ## The listen ping plays once per prompt (new line, box opened, a miss), not on
@@ -104,6 +110,7 @@ func _ready() -> void:
 		portrait_slot.add_theme_stylebox_override("panel", parchment_style(3, 6, 2))
 	_set_indent(0.0)
 	_build_conversation_controls()
+	_build_purse()
 	get_viewport().size_changed.connect(_layout_bar)
 	_layout_bar()
 
@@ -139,7 +146,7 @@ func _layout_bar() -> void:
 	_place_say_box()
 
 
-## A short result line over the dialog bar ("Bought! -2 gems" / "Need 4 gems
+## A short result line over the dialog bar ("Bought! -2 coins" / "Need 4 coins
 ## - you have 2"): pops in when good, shakes when not, fades by itself.
 func show_toast(text: String, good: bool) -> void:
 	if _toast == null:
@@ -304,6 +311,72 @@ func set_conversation_line(text: String) -> void:
 	_index = 0
 	_show_current_line()
 	_arm_listen_ping()
+
+
+## coins < 0 hides it; an empty `bag` hides the satchel line.
+func set_purse(coins: int, bag: String) -> void:
+	if purse_row == null:
+		return
+	purse_row.visible = coins >= 0 and _conversation_mode
+	purse_label.text = "%d coins" % maxi(coins, 0)
+	bag_label.text = bag
+	bag_label.visible = bag != ""
+
+
+func purse_text() -> String:
+	if purse_row == null or not purse_row.visible:
+		return ""
+	return (purse_label.text + "  " + bag_label.text).strip_edges() if bag_label.visible else purse_label.text
+
+
+func _build_purse() -> void:
+	var name_row := name_label.get_parent() if name_label else null
+	if name_row == null:
+		return
+	var spacer := Control.new()
+	spacer.name = "PurseSpacer"
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_row.add_child(spacer)
+	purse_row = VBoxContainer.new()
+	purse_row.name = "Purse"
+	purse_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	purse_row.add_theme_constant_override("separation", 0)
+	name_row.add_child(purse_row)
+	var coins_row := HBoxContainer.new()
+	coins_row.name = "CoinsRow"
+	coins_row.alignment = BoxContainer.ALIGNMENT_END
+	coins_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coins_row.add_theme_constant_override("separation", 4)
+	purse_row.add_child(coins_row)
+	var coin := TextureRect.new()
+	coin.name = "CoinIcon"
+	var coin_item := load("res://items/gem.tres") as ItemData
+	coin.texture = coin_item.texture if coin_item else null
+	coin.custom_minimum_size = Vector2(26, 26)
+	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	coin.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coins_row.add_child(coin)
+	purse_label = _purse_text_label("PurseLabel", 16)
+	coins_row.add_child(purse_label)
+	bag_label = _purse_text_label("BagLabel", 13)
+	bag_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	purse_row.add_child(bag_label)
+	purse_row.visible = false
+
+
+func _purse_text_label(label_name: String, font_size: int) -> Label:
+	var label := Label.new()
+	label.name = label_name
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font", name_label.get_theme_font("font"))
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", Color(0.12, 0.08, 0.04, 1))
+	label.add_theme_color_override("font_outline_color", Color(0.93, 0.88, 0.78, 1))
+	label.add_theme_constant_override("outline_size", 3)
+	return label
 
 
 func set_heard(text: String) -> void:
@@ -542,6 +615,8 @@ func _clear_conversation() -> void:
 		listening_label.visible = false
 	if leave_button:
 		leave_button.visible = false
+	if purse_row:
+		purse_row.visible = false
 	if continue_hint:
 		continue_hint.visible = true
 

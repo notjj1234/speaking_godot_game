@@ -62,6 +62,13 @@ var is_paused: bool = false
 var _save_close_token: int = 0
 var current_page: int = 0
 var words_per_page: int = 5
+## Portrait phones (ViewScale, under NARROW_WIDTH wide): the two columns stack,
+## the button row wraps and the card scrolls if it is still too tall.
+const NARROW_WIDTH := 560.0
+var _narrow := false
+var _stack: VBoxContainer
+var _button_flow: HFlowContainer
+var _scroll: ScrollContainer
 
 func _ready() -> void:
 	hide_pause_menu()
@@ -83,6 +90,8 @@ func _ready() -> void:
 	music_mute_button.clip_text = true
 	_sync_music_controls()
 	_tidy_layout()
+	get_viewport().size_changed.connect(_fit_to_view)
+	_fit_to_view()
 
 
 ## Less clutter: one music control (slider + Mute; the rest is in Settings),
@@ -116,6 +125,54 @@ func _tidy_layout() -> void:
 	_build_weapon_row()
 	_menu_card.resized.connect(_place_close_icon)
 	_menu_card.item_rect_changed.connect(_place_close_icon)
+
+
+func _fit_to_view() -> void:
+	var narrow := get_viewport().get_visible_rect().size.x < NARROW_WIDTH
+	if narrow == _narrow:
+		return
+	_narrow = narrow
+	var card := _menu_card.get_node("Card")
+	var columns := card.get_node("Columns")
+	var save_row := card.get_node("SaveRow")
+	var center := _menu_card.get_parent()
+	var menu_root := get_node("Control/MenuRoot")
+	if _stack == null:
+		_stack = VBoxContainer.new()
+		_stack.name = "StackedColumns"
+		_stack.add_theme_constant_override("separation", 10)
+		card.add_child(_stack)
+		card.move_child(_stack, columns.get_index() + 1)
+		_button_flow = HFlowContainer.new()
+		_button_flow.name = "ButtonFlow"
+		_button_flow.alignment = FlowContainer.ALIGNMENT_CENTER
+		_button_flow.add_theme_constant_override("h_separation", 8)
+		_button_flow.add_theme_constant_override("v_separation", 8)
+		card.add_child(_button_flow)
+		card.move_child(_button_flow, save_row.get_index() + 1)
+		_scroll = ScrollContainer.new()
+		_scroll.name = "Scroll"
+		_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		menu_root.add_child(_scroll)
+	var from_columns: Node = columns if narrow else _stack
+	var to_columns: Node = _stack if narrow else columns
+	for column in from_columns.get_children():
+		column.reparent(to_columns)
+	var from_buttons: Node = save_row if narrow else _button_flow
+	var to_buttons: Node = _button_flow if narrow else save_row
+	for button in from_buttons.get_children():
+		button.reparent(to_buttons)
+	center.reparent(_scroll if narrow else menu_root)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.visible = not narrow
+	save_row.visible = not narrow
+	_stack.visible = narrow
+	_button_flow.visible = narrow
+	_scroll.visible = narrow
+	words_per_page = 3 if narrow else 5
+	if is_paused:
+		update_word_list_display()
 
 
 func _refresh_inventory_empty() -> void:
@@ -287,8 +344,13 @@ func show_pause_menu() -> void:
 	get_tree().paused = true
 	visible = true
 	is_paused = true
+	_fit_to_view()
 	if input_layer == 0:
 		input_layer = UiInputRouter.push_layer(&"pause", self)
+	# Nothing listens behind the menu (the Mic toggle, voice-only mode).
+	var stt := get_node_or_null("/root/STTManager")
+	if stt and stt.has_method("hold_mic"):
+		stt.hold_mic(&"pause")
 	_sync_tutorial_buttons()
 	_refresh_weapon_row()
 	shown.emit()
@@ -310,6 +372,9 @@ func hide_pause_menu(unpause: bool = true) -> void:
 	SettingsManager.save_settings()
 	UiInputRouter.pop_layer(input_layer)
 	input_layer = 0
+	var stt := get_node_or_null("/root/STTManager")
+	if stt and stt.has_method("release_hold"):
+		stt.release_hold(&"pause")
 	if unpause:
 		get_tree().paused = false
 	visible = false
@@ -492,7 +557,7 @@ func _build_load_confirm() -> void:
 	load_confirm.add_child(center)
 
 	var panel := PanelContainer.new()
-	var card: PanelContainer = $Control/MenuRoot/Center/MenuCard
+	var card := _menu_card as PanelContainer
 	var card_style := card.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
 	if card_style:
 		card_style.bg_color.a = 1.0
@@ -508,6 +573,9 @@ func _build_load_confirm() -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.add_theme_font_override("font", BODY_FONT)
 		label.add_theme_font_size_override("font_size", 16)
+		# Wraps on a 360-wide phone instead of running off the panel.
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size.x = minf(330.0, get_viewport().get_visible_rect().size.x - 60.0)
 		column.add_child(label)
 
 	var row := HBoxContainer.new()

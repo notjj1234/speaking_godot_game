@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://doxdejy44xhx7" path="res://items/Scripts/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://cej00ld0ei3ah" path="res://items/Sprites/items.png" id="2_items"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ball"]
+atlas = ExtResource("2_items")
+region = Rect2(0, 0, 32, 32)
+
+[resource]
+script = ExtResource("1_item")
+name = "Slime Ball"
+description = "Squishy and green. No use yet."
+texture = SubResource("AtlasTexture_ball")

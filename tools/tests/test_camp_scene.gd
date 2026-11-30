@@ -70,8 +70,9 @@ func _ready() -> void:
 	_check("death invulnerability cleared", not PlayerManager.player.invulnerable)
 
 	var npcs := _find_npcs(camp)
-	# Smith, Trainer, Cook and Mira the Tailor talk by voice; Pip, Wren and Lyra have lines.
-	_check("four talking NPCs", npcs.size() == 4, "found %d" % npcs.size())
+	# Smith, Trainer, Cook, Mira the Tailor and Pip (satchels) talk by voice;
+	# Wren and Lyra have lines.
+	_check("five talking NPCs", npcs.size() == 5, "found %d" % npcs.size())
 	_check("one conversation controller", get_tree().get_nodes_in_group("camp_conversation").size() == 1)
 	var conv: CampConversation = get_tree().get_first_node_in_group("camp_conversation")
 	var smith: NPC = null

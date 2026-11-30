@@ -1,10 +1,14 @@
 class_name CampFire
 extends Node2D
-## The camp's fire: walk up and press E / Talk to rest, then say (or tap)
+## The camp's fire: walk up and press the interact key (F) / Rest, then say (or tap)
 ## Fight on, Journal or Title. The choices run through the camp's
 ## CampConversation ("fire" lines); Camp handles the chosen action.
 
 const PORTRAIT := preload("res://levels/endless_horde/camp/camp_fire_portrait.tres")
+const BADGE_ICON := preload("res://npc/sprites/job_icons/sword.png")
+const BADGE_HEIGHT := -74.0
+
+var job_badge: JobBadge
 
 var _player_in_range := false
 var _flicker: Tween = null
@@ -18,7 +22,18 @@ func _ready() -> void:
 	interact_area.area_entered.connect(_on_area_enter)
 	interact_area.area_exited.connect(_on_area_exit)
 	prompt_label.visible = false
+	prompt_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	prompt_label.text = prompt_text("Rest")
+	job_badge = JobBadge.make(BADGE_ICON, "Fight on", BADGE_HEIGHT)
+	add_child(job_badge)
 	_start_flicker()
+
+
+## "Rest [F]" on desktop (the interact key from the input map; it was rebound
+## once), plain "Rest" on touch, where the button carries the word.
+static func prompt_text(verb: String) -> String:
+	var key := QuickHealSlot.key_text(&"interact")
+	return verb if key == "" or MobileSafeLayout.wants_touch_ui() else "%s [%s]" % [verb, key]
 
 
 func _exit_tree() -> void:
@@ -59,7 +74,7 @@ func _set_prompt(active: bool) -> void:
 	prompt_label.visible = active and not PlayerManager.dialog_open
 	for node in get_tree().get_nodes_in_group("touch_controls"):
 		if node.has_method("set_talk_prompt"):
-			node.set_talk_prompt(active)
+			node.set_talk_prompt(active, "Rest")
 
 
 func _start_flicker() -> void:

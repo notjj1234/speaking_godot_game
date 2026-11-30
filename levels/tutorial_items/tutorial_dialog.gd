@@ -87,7 +87,7 @@ func _playground_messages() -> Array:
 		"Try walking around using WASD or the arrow keys.",
 		"Press J to attack (the comma key works too).",
 		"To pick up items, just run over them.",
-		"Nearby people are friendly. Press E to talk.",
+		"Nearby people are friendly. Press F to talk.",
 		"When you are ready, you can move on to the next level.",
 	]
 
@@ -121,8 +121,11 @@ func _apply_banner_layout() -> void:
 	anchor_right = 0.5
 	anchor_top = 0.0
 	anchor_bottom = 0.0
-	offset_left = -BANNER_WIDTH * 0.5
-	offset_right = BANNER_WIDTH * 0.5
+	var width := BANNER_WIDTH
+	if is_inside_tree():
+		width = minf(BANNER_WIDTH, get_viewport().get_visible_rect().size.x - 24.0)
+	offset_left = -width * 0.5
+	offset_right = width * 0.5
 	offset_top = top
 	offset_bottom = top + BANNER_HEIGHT
 

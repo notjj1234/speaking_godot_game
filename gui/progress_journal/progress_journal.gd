@@ -58,6 +58,7 @@ var _body: VBoxContainer
 var _back: Button
 var _root: Control
 var _input_layer := 0
+var _tab_gap: Control
 
 
 func _ready() -> void:
@@ -67,7 +68,24 @@ func _ready() -> void:
 	_build()
 
 
+## Portrait phones (ViewScale: about 360-430 wide): a narrower panel, tabs and
+## week chart so nothing is cut off.
+func is_narrow() -> bool:
+	return is_inside_tree() and get_viewport().get_visible_rect().size.x < 480.0
+
+
+func _fit_to_view() -> void:
+	var view := get_viewport().get_visible_rect().size
+	var narrow := is_narrow()
+	_panel.custom_minimum_size = Vector2(minf(560.0, view.x - 16.0), minf(400.0, view.y - 16.0))
+	for btn in [_tab_today, _tab_phrases, _tab_bestiary, _back]:
+		btn.custom_minimum_size.x = 64.0 if narrow else 88.0
+	if _tab_gap:
+		_tab_gap.custom_minimum_size.x = 4.0 if narrow else 16.0
+
+
 func open() -> void:
+	_fit_to_view()
 	_tab = Tab.TODAY
 	_phrases_today_only = false
 	_phrase_page = 0
@@ -184,6 +202,7 @@ func _build() -> void:
 	# set apart by a gap and a dark outline so it doesn't read as a 4th tab.
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(16, 0)
+	_tab_gap = gap
 	tabs.add_child(gap)
 	_back = _make_pager_button("Close")
 	_style_close_button(_back)
@@ -495,7 +514,7 @@ func _week_chart(days: Array) -> VBoxContainer:
 		bar_top = maxi(bar_top, v)
 
 	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation", 10)
+	columns.add_theme_constant_override("separation", 6 if is_narrow() else 10)
 	columns.alignment = BoxContainer.ALIGNMENT_CENTER
 	var week_total := 0
 	for i in values.size():
@@ -503,7 +522,7 @@ func _week_chart(days: Array) -> VBoxContainer:
 		var is_today := i == values.size() - 1
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 3)
-		col.custom_minimum_size.x = 40
+		col.custom_minimum_size.x = 34 if is_narrow() else 40
 
 		col.add_child(_text(str(values[i]), BOLD, 12, TITLE_GOLD if values[i] > 0 else UI_TEXT_COLOR, true))
 

@@ -50,11 +50,15 @@ var _interact_hidden_by_level: bool = false
 var _talk_requests: int = 0
 var _prompt_label := "Talk"
 var _mic_toggle_cooldown_until_msec: int = 0
+## Quick-use heals (apple, potion) in RightCluster's free top-left corner.
+const QUICK_HEAL_SPOTS := [Vector2(0, 0), Vector2(52, 0)]
+var quick_heal_slots: Array[QuickHealSlot] = []
 
 func _ready() -> void:
 	add_to_group("touch_controls")
 	_bind_pointer_regions()
 	_apply_interact_visibility()  # hidden until something usable is in reach
+	_build_quick_heal()
 
 	_update_mic_ui()
 	print("Touch Controls Ready: Mic state initialized to: ", mic_enabled)
@@ -95,6 +99,27 @@ func _ready() -> void:
 ## NOT routed — VirtualJoystickAddon claims its own touches in `_input` and drives
 ## left/right/up/down via Input.action_press. DPAD allowlist is empty in
 ## docs/ui-input-rules.md, input_audit.py, and ui_overlap_probe.gd.
+func _build_quick_heal() -> void:
+	var paths := [QuickHealSlot.APPLE, QuickHealSlot.POTION]
+	for i in paths.size():
+		var slot := QuickHealSlot.make(paths[i], &"", false)
+		slot.position = QUICK_HEAL_SPOTS[i]
+		right_cluster.add_child(slot)
+		quick_heal_slots.append(slot)
+	_apply_quick_heal_visibility()
+	# The level is not the current scene yet while it is being built.
+	call_deferred("_apply_quick_heal_visibility")
+
+
+## Only in the horde (elsewhere a death refills HP), never during a speech
+## challenge, and not while voice-only mode keeps the buttons away.
+func _apply_quick_heal_visibility() -> void:
+	var wanted := WeaponDrops.in_horde(get_tree()) and not _challenge_mic_active \
+		and not (_voice_only_mode and not _movement_unlocked)
+	for slot in quick_heal_slots:
+		slot.visible = wanted
+
+
 func _bind_pointer_regions() -> void:
 	# Click/tap toggle, not hold.
 	mic_button.toggle_mode = true
@@ -389,6 +414,7 @@ func begin_voice_only_mode() -> void:
 		# Keep the mic button visible so a tap can satisfy the browser's
 		# user-gesture rule for SpeechRecognition.start().
 		_ensure_mic_button_visible()
+	_apply_quick_heal_visibility()
 	var stt = _stt_manager()
 	if stt == null or not stt.is_speech_available():
 		print("⚠️ STT unavailable. Voice-only mode cannot start listening.")
@@ -417,6 +443,7 @@ func end_voice_only_mode() -> void:
 		_update_mic_ui()
 	_set_voice_banner_listening(false)
 	PlayerManager.voice_only = false
+	_apply_quick_heal_visibility()
 
 
 func begin_optional_mic_mode() -> void:
@@ -453,6 +480,7 @@ func _fail_open_voice_only(message: String) -> void:
 	_set_voice_banner_listening(false)
 	mic_enabled = false
 	_update_mic_ui()
+	_apply_quick_heal_visibility()
 	if _touch_ui_enabled:
 		_unlock_movement_buttons()
 	if player_hud and player_hud.has_method("show_arrows_unlocked_banner"):
@@ -526,6 +554,7 @@ func _unlock_movement_buttons() -> void:
 	if _touch_ui_enabled:
 		_enable_movement_arrows()
 		_apply_safe_layout()
+	_apply_quick_heal_visibility()
 	if player_hud and player_hud.has_method("show_arrows_unlocked_banner"):
 		player_hud.show_arrows_unlocked_banner()
 	var scene := get_tree().current_scene
@@ -552,10 +581,12 @@ func begin_challenge_mic() -> void:
 	# Keep the move-mic button on its pre-challenge label. The challenge card
 	# owns the listening status.
 	_update_mic_button_label(_mic_enabled_before_challenge or _voice_only_mode)
+	_apply_quick_heal_visibility()
 
 
 func end_challenge_mic() -> void:
 	_challenge_mic_active = false
+	_apply_quick_heal_visibility()
 	mic_enabled = _mic_enabled_before_challenge or _voice_only_mode
 	_update_mic_ui()
 	if mic_enabled:
