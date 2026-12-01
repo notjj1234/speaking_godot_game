@@ -129,6 +129,7 @@ Access these via `/root/NAME` (e.g. `/root/WordTracker`). `WordTracker` resolves
 - **Guided walk** (`Camp._start_intro`): the first camp visit that isn't the Training tour runs a tap-through `TrainingCoach` in a `CoachBanner`. Steps: welcome, Smith, Trainer, Cook, Pip, Mira (+ mirror), Wren (+ Lyra), fire. The `GuidePointer` sits above each badge (`Camp.intro_point`, so it never covers the word), and the badge words are revealed. It runs once ever: tip id `Camp.INTRO_TIP` in `settings.cfg` tips_seen (it also marks `camp_after_death`; Settings -> Reset shows it again). A Skip chip (`CoachBanner.set_skip`) ends it, and so does any dialog opening (talking to anyone or the fire). The fire / mirror prompts read the interact key from InputMap (`CampFire.prompt_text`: "Rest [F]" on desktop, "Rest" on touch), NPC prompts show "Talk [F]" on desktop, and the fire's touch button says "Rest". Tested by `test_camp_intro`.
 - **Pip the Collector** (`conversation_id = "collector"`) sews a **Bigger satchel**: offer `satchel`, `PlayerManager.satchel_rank` (0..`SATCHEL_MAX` 5, saved in the bonfire dict as `satchel`, cleared by Settings -> Reset). Each rank raises `CampShop.carry_cap()` (`CARRY_CAP` 3 + rank), the most apples / potions the Cook sells you. It costs `SATCHEL_BASE_PRICE` 15 + `SATCHEL_PRICE_STEP` 10 per rank. Drops still ignore the cap.
 - Camp purchases and refusals play their cue through `_play_sfx`, which lifts the mic's game-sound mute (SFX bus) for `CUE_LIFT_SEC`, and show a toast ("Bought! -N coins" / "Need N coins - you have M"). The tour gift, boss reward and treasure chests play `purchase` / `victory`.
+- **Minibosses** (`HordeCurve.MINIBOSSES`, `is_miniboss_stage`): the midpoint of every 20-stage arena (10, 30, 50, 70, 90…) is one lieutenant of that arena's boss, alone (quota 1). Rows have the same shape as `BOSSES` and go through `Enemy.make_boss`, plus `phases` (2), `bands` ([2, 3], `Enemy._phase_band`), `signature` and a spawn `notice`; `is_boss()` is true and so is `is_miniboss()`. Slime Herald (Hop Slam: ring marker, hop, ring of globs; phase 2 adds a helmeted minion), Bone Drummer (Bone Boomerang: `ReturningProjectile`), Standard-Bearer (Double Charge: `EnemyStateChaseOrc.follow_up_charges` / `follow_up_telegraph` / `final_stagger`, all 0 for every other orc), Frost Scout (Frost Trail: still shard spikes while `EnemyStateChaseBandit.is_darting()`, plus a 1-shard volley). Signatures live in `enemies/scripts/miniboss/` (`MinibossSignature` base at `EnemyStateMachine/Signature`, built by `MinibossSignatures.make`, BossRangedAttack's rhythm; `on_phase` from `_advance_boss_phase`; `"Signature/cooldown"` tunes work). A win is not a boss win: no camp trip, no `record_boss_cleared`, no boss chest, **no guaranteed weapon drop** (`EnemyStateDestroy._drop_weapon` passes `is_boss() and not is_miniboss()`); the label cheers "<name> defeated!", `victory` plays, the stage's bonus chest is the big gold one with `MINIBOSS_CHEST_BONUS` more coins, and the run goes on. Music: one shared `miniboss` track (`horde_waves.MINIBOSS_MUSIC`). Tip `first_miniboss` (`CoachTips.FIRST_MINIBOSS`). Art: `build_bosses.py` `slime_herald` / `bone_drummer` / `standard_bearer` / `frost_scout` (built last; they reload the base builders so boss sheets stay byte-identical). Tested by `test_miniboss`.
 - Graces (boss phase `HordeCurve.BOSS_PHASE_GRACE`, split-spawn) go through `Enemy._hold_grace`: a token so only the latest grace ends it, a wall-clock remainder so a long frame can't cut it short, and `in_grace()` so the stun state's `exit()` doesn't clear `invulnerable` mid-grace (it used to, letting a quick swing chain into the next phase's challenge).
 - Enemy size: `Enemy.body_scale` (export, set per scene: bandit/skeleton/goblin 1.25, orc 1.5, slime/beetle 1.15) scales the root (art + hit boxes) in `_apply_body_scale`; VisionArea is counter-scaled so detection range is unchanged. Bosses use `BOSS_SCALE` instead, their adds come out at the kind's body size, and split children inherit the parent's scale (`body_scale = 1`).
 - Camp conversations (`npc/conversation/camp_conversation.gd`) use only the DialogSystem Say-it box, which has its own Listen / Speak / typing tools (`DialogSystem.set_say_tools`, signals `say_listen_pressed` / `say_speak_pressed` / `say_typed_submitted`). Never call the HUD battle card (`show_speech_challenge`) from camp. Listen there stops the mic, reads the phrase aloud, then listens again by itself (`_on_say_listen`, token-guarded).
@@ -189,6 +190,51 @@ Access these via `/root/NAME` (e.g. `/root/WordTracker`). `WordTracker` resolves
 
 - `addons/exclude_colored_folders/` is an `EditorExportPlugin` that can skip files in **colored** folders (see `file_customization/folder_colors` in `project.godot`) per `addons/exclude_colored_folders/folder_color_operation/<color>`. All settings default to `NO_OPERATION` (no-op) unless configured — if files mysteriously vanish from a build, check these. It is **not** listed in `[editor_plugins]`, so it does nothing until enabled.
 - `build/web/` (the generated export: `index.*`) **is committed** to git; re-exporting Web overwrites it.
+
+## Story mode ("The Common Word")
+
+- Design: `docs/story_mode/PLAN.md`; codebase map: `docs/CODEBASE_MAP.md`. Title button **Story** /
+  **Continue Story** (`TitleScreen._add_story_button`) runs `StorySession.start_from_title()`.
+- **Separate progress, shared look**: `StorySession` (`story/story_session.gd`, static) puts the horde's runtime
+  state (coins, ranks, weapons, bag, HP) aside while a `StoryLevel` is up, and swaps it back on leaving (from
+  `StoryLevel._exit_tree`, unless `travelling`). While `StorySession.active`, `SaveManager.save_game()` writes only
+  the top-level `story` key (`StoryState.snapshot()`), `progress` and the bonfire look keys (`_save_story_only`).
+  The horde's `scene_path` / `player` / `items` / `bonfire` are never touched. `load_game()` inside the story
+  reloads the story save. A horde save carries the on-disk `story` key. Reset clears it (`StoryState.reset`).
+  Story → story moves must use `StorySession.travel(path, marker)` (or a `StoryExit`), never `LevelManager`
+  directly.
+- **Levels**: `StoryLevel` (`story/levels/story_level.gd`) adds its own `StoryConversation` (group
+  `camp_conversation`, so `NPC.player_interact` works unchanged) and `StoryHud`. It runs `enter_script` on arrival
+  and shows / hides children with `story_if` / `story_ifnot` metadata (`apply_conditionals`). Root names must never
+  be `EndlessHorde` / `Training` / `Camp`.
+- **Speaking**: `StorySpeechRunner` + `StorySpeechPanel` (`story/speech/`) are a self-contained copy of the horde
+  challenge flow (STT via `STTManager` only, whole-word + fuzzy 0.72, web partial rule, web phoneme pass ≥ 75, 3
+  tries, picture tiles after a miss / mic error / 10 s / no STT, never fails on web silence,
+  `speech_challenge_active` while open). `enemy.gd` is not shared and not changed. Any tier at or above the minimum
+  passes; `StoryCurriculum` adapts `StoryState.tier_pref` (up after 5 first-try passes, down after 3 tiles), records
+  mastery, places fluent players and picks spaced review.
+- **Phrases**: `sentence_data/story_words.json` (hand-written): id, icon, chapter, topic, tiers[0..3] of accepted
+  variants; `{foe}` is the monster's noun. ASCII only.
+- **Battles**: `BattleScreen` (`story/battle/`, CanvasLayer 7, pauses the world, keeps `speech_challenge_active`
+  on so pause stays blocked) + `BattleStateMachine` / `BattleState*` (player pattern, instance vars). Say the
+  action while the chips are up, or tap then say it. Tier sets power (`StoryCurriculum.TIER_POWER`); a failed
+  phrase acts at 0.5. Talk ends a fight in peace; questions (chapter 2+) halve a hit. Overworld monsters are
+  `StoryMonster`s (own small state machine, not `Enemy`).
+- **Talks**: beat scripts in `StoryLines` / `StoryLinesLater` (see the beat list in `story_conversation.gd`),
+  quests in `StoryQuests`, shops in `StoryShop`, the kingdom in `StoryKingdom` + `KingdomScreen` (buildings ordered
+  by voice) + `StoryBuilding` plots.
+- **Generated (edit the generator, never the output)**:
+  - `tools/art/make_word_icons.py` → `story/icons/words/*.png`
+  - `tools/story_build/build_story_props.py` → `story/props/StoryProps.png`
+  - `tools/story_build/build_story_maps.py` (maps in `tools/story_build/maps/*.txt`) → `story/levels/*.tscn` +
+    `story/npcs/*.tres`; `render_story_maps.py` writes previews
+  - `tools/story_build/build_story_bosses.py` → `story/monsters/*.png`
+  - `tools/art/make_npcs.py` (story cast in `look_data.NPC_LOOKS`) → `npc/sprites/hero_style/` + `portraits/`
+  - `tools/audio_build/build_music.py` `story_*` tracks
+  - `tools/gen_phonemes.py --story` (adds keys only; needs gruut)
+- **Tests**: `tools/tests/test_story_save`, `test_story_speech`, `test_story_battle`, `test_story_world` (every
+  story script compiles, every data cross-reference resolves, and a scripted play-through runs from the Prologue to
+  the final speech).
 
 ## Other quirks
 

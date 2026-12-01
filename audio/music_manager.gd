@@ -18,10 +18,19 @@ const TRACKS := {
 	&"boss_bone": "res://audio/music/boss_bone.ogg",
 	&"boss_orc": "res://audio/music/boss_orc.ogg",
 	&"boss_frost": "res://audio/music/boss_frost.ogg",
+	&"miniboss": "res://audio/music/miniboss.ogg",
 	&"camp": "res://audio/music/camp.ogg",
 	&"npc_smith": "res://audio/music/npc_smith.ogg",
 	&"npc_trainer": "res://audio/music/npc_trainer.ogg",
 	&"npc_cook": "res://audio/music/npc_cook.ogg",
+	# Story mode (tools/audio_build/build_music.py story_*).
+	&"story_village": "res://audio/music/story_village.ogg",
+	&"story_road": "res://audio/music/story_road.ogg",
+	&"story_town": "res://audio/music/story_town.ogg",
+	&"story_forest": "res://audio/music/story_forest.ogg",
+	&"story_hamlet": "res://audio/music/story_hamlet.ogg",
+	&"story_battle": "res://audio/music/story_battle.ogg",
+	&"story_boss": "res://audio/music/story_boss.ogg",
 }
 const FADE_SEC := 0.6
 const SILENT_DB := -60.0

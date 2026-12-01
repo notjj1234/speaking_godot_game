@@ -1,0 +1,213 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://story/levels/story_level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://tile_maps/grass_background.tscn" id="2_bg"]
+[ext_resource type="PackedScene" path="res://tile_maps/grass-01.tscn" id="3_ground"]
+[ext_resource type="Texture2D" path="res://props/Sprites/Props.png" id="4_props"]
+[ext_resource type="Texture2D" path="res://story/props/StoryProps.png" id="5_story_props"]
+[ext_resource type="PackedScene" path="res://levels/player_spawn.tscn" id="6_spawn"]
+[ext_resource type="PackedScene" path="res://touch_controls/Scene/touch_controls.tscn" id="7_touch"]
+[ext_resource type="PackedScene" path="res://touch_controls/Scene/pause_button.tscn" id="8_pause"]
+[ext_resource type="Script" path="res://story/world/story_monster.gd" id="9_monster"]
+[ext_resource type="Script" path="res://story/world/story_interactable.gd" id="10_interact"]
+[ext_resource type="Script" path="res://story/world/story_exit.gd" id="11_exit"]
+[ext_resource type="Script" path="res://story/kingdom/story_building.gd" id="15_building"]
+[ext_resource type="PackedScene" path="res://npc/npc_hero_style.tscn" id="12_npc_hero"]
+[ext_resource type="PackedScene" path="res://npc/npc.tscn" id="13_npc_old"]
+[ext_resource type="PackedScene" path="res://npc/npc_behavior_wander.tscn" id="14_wander"]
+
+[sub_resource type="RectangleShape2D" id="Rect_w1"]
+size = Vector2(28, 24)
+
+[sub_resource type="RectangleShape2D" id="Rect_w2"]
+size = Vector2(60, 24)
+
+[node name="GoblinHideout" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_level")
+offer_look_screen = false
+level_music = &"story_road"
+enter_script = "hideout_enter"
+region_name = "Goblin Hideout"
+metadata/generated_from = "tools/story_build/maps/goblin_hideout.txt (build_story_maps.py) - edit the map, not this file"
+
+[node name="GrassBackground" parent="." instance=ExtResource("2_bg")]
+modulate = Color(0.85, 0.9, 0.75, 1)
+
+[node name="Ground" parent="." instance=ExtResource("3_ground")]
+modulate = Color(0.85, 0.9, 0.75, 1)
+tile_map_data = PackedByteArray("AAAAAAAAAAAKAAQAAAABAAAAAAAMAAQAAAACAAAAAAANAAQAAAADAAAAAAALAAQAAAAEAAAAAAAMAAQAAAAFAAAAAAANAAQAAAAGAAAAAAALAAQAAAAHAAAAAAAMAAQAAAAIAAAAAAANAAQAAAAJAAAAAAALAAQAAAAKAAAAAAAMAAQAAAALAAAAAAANAAQAAAAMAAAAAAALAAQAAAANAAAAAAAMAAQAAAAOAAAAAAANAAQAAAAPAAAAAAALAAQAAAAQAAAAAAAMAAQAAAARAAAAAAANAAQAAAASAAAAAAALAAQAAAATAAAAAAAMAAQAAAAUAAAAAAANAAQAAAAVAAAAAAAOAAQAAAAAAAEAAAAKAAUAAAABAAEAAAACAAAAAAACAAEAAAACAAAAAAADAAEAAAAAAAIAAAAEAAEAAAACAAIAAAAFAAEAAAACAAIAAAAGAAEAAAADAAIAAAAHAAEAAAADAAIAAAAIAAEAAAABAAMAAAAJAAEAAAABAAAAAAAKAAEAAAABAAAAAAALAAEAAAAAAAEAAAAMAAEAAAAAAAIAAAANAAEAAAAAAAIAAAAOAAEAAAAAAAMAAAAPAAEAAAACAAMAAAAQAAEAAAACAAMAAAARAAEAAAADAAMAAAASAAEAAAADAAMAAAATAAEAAAABAAAAAAAUAAEAAAADAAEAAAAVAAEAAAAOAAUAAAAAAAIAAAAKAAUAAAABAAIAAAAAAAAAAAACAAIAAAACAAMAAAADAAIAAAAAAAAAAAAEAAIAAAACAAMAAAAFAAIAAAAAAAEAAAAGAAIAAAABAAIAAAAHAAIAAAADAAMAAAAIAAIAAAABAAMAAAAJAAIAAAADAAMAAAAKAAIAAAAEAAAAAAALAAIAAAACAAAAAAAMAAIAAAAAAAMAAAANAAIAAAACAAIAAAAOAAIAAAAAAAMAAAAPAAIAAAACAAIAAAAQAAIAAAAAAAAAAAARAAIAAAADAAAAAAASAAIAAAADAAIAAAATAAIAAAABAAIAAAAUAAIAAAADAAIAAAAVAAIAAAAOAAUAAAAAAAMAAAAKAAUAAAABAAMAAAAAAAEAAAACAAMAAAACAAMAAAADAAMAAAACAAMAAAAEAAMAAAAAAAIAAAAFAAMAAAAAAAIAAAAGAAMAAAADAAEAAAAHAAMAAAADAAEAAAAIAAMAAAADAAMAAAAJAAMAAAADAAMAAAAKAAMAAAAEAAEAAAALAAMAAAACAAIAAAAMAAMAAAAAAAAAAAANAAMAAAACAAIAAAAOAAMAAAACAAIAAAAPAAMAAAACAAAAAAAQAAMAAAACAAAAAAARAAMAAAABAAAAAAASAAMAAAABAAAAAAATAAMAAAADAAIAAAAUAAMAAAADAAIAAAAVAAMAAAAOAAUAAAAAAAQAAAAKAAUAAAABAAQAAAACAAIAAAACAAQAAAAAAAAAAAADAAQAAAAAAAIAAAAEAAQAAAAAAAMAAAAFAAQAAAACAAAAAAAGAAQAAAABAAAAAAAHAAQAAAABAAIAAAAIAAQAAAABAAMAAAAJAAQAAAADAAAAAAAKAAQAAAAEAAEAAAALAAQAAAAAAAAAAAAMAAQAAAACAAMAAAANAAQAAAAAAAEAAAAOAAQAAAAAAAMAAAAPAAQAAAAAAAAAAAAQAAQAAAAAAAIAAAARAAQAAAADAAEAAAASAAQAAAABAAMAAAATAAQAAAABAAAAAAAUAAQAAAABAAIAAAAVAAQAAAAOAAUAAAAAAAUAAAAKAAUAAAABAAUAAAAAAAAAAAACAAUAAAACAAAAAAADAAUAAAAAAAAAAAAEAAUAAAACAAAAAAAFAAUAAAAAAAEAAAAGAAUAAAADAAMAAAAHAAUAAAABAAAAAAAIAAUAAAADAAAAAAAJAAUAAAABAAAAAAAKAAUAAAAEAAEAAAALAAUAAAAAAAIAAAAMAAUAAAAAAAEAAAANAAUAAAAAAAIAAAAOAAUAAAAAAAEAAAAPAAUAAAAAAAIAAAAQAAUAAAACAAIAAAARAAUAAAADAAAAAAASAAUAAAADAAEAAAATAAUAAAABAAIAAAAUAAUAAAADAAEAAAAVAAUAAAAOAAUAAAAAAAYAAAAKAAUAAAABAAYAAAACAAMAAAACAAYAAAACAAIAAAADAAYAAAACAAMAAAAEAAYAAAAAAAMAAAAFAAYAAAAAAAAAAAAGAAYAAAABAAMAAAAHAAYAAAABAAAAAAAIAAYAAAADAAMAAAAJAAYAAAADAAAAAAAKAAYAAAAEAAEAAAALAAYAAAAAAAEAAAAMAAYAAAACAAIAAAANAAYAAAAAAAEAAAAOAAYAAAACAAIAAAAPAAYAAAAAAAIAAAAQAAYAAAAAAAMAAAARAAYAAAABAAIAAAASAAYAAAABAAMAAAATAAYAAAADAAIAAAAUAAYAAAADAAMAAAAVAAYAAAAOAAUAAAAAAAcAAAAKAAUAAAABAAcAAAACAAAAAAACAAcAAAAAAAMAAAADAAcAAAAAAAAAAAAEAAcAAAAAAAIAAAAFAAcAAAAAAAMAAAAGAAcAAAABAAAAAAAHAAcAAAADAAEAAAAIAAcAAAABAAMAAAAJAAcAAAABAAAAAAAKAAcAAAAEAAEAAAALAAcAAAACAAMAAAAMAAcAAAACAAMAAAANAAcAAAAAAAIAAAAOAAcAAAAAAAMAAAAPAAcAAAACAAAAAAAQAAcAAAAAAAIAAAARAAcAAAABAAMAAAASAAcAAAABAAAAAAATAAcAAAABAAIAAAAUAAcAAAABAAMAAAAVAAcAAAAOAAUAAAAAAAgAAAAKAAUAAAABAAgAAAAAAAIAAAACAAgAAAACAAIAAAADAAgAAAAAAAEAAAAEAAgAAAAAAAIAAAAFAAgAAAACAAMAAAAGAAgAAAADAAEAAAAHAAgAAAABAAMAAAAIAAgAAAADAAMAAAAJAAgAAAADAAIAAAAKAAgAAAAEAAEAAAALAAgAAAAAAAEAAAAMAAgAAAAAAAMAAAANAAgAAAACAAMAAAAOAAgAAAACAAIAAAAPAAgAAAAAAAMAAAAQAAgAAAACAAAAAAARAAgAAAADAAIAAAASAAgAAAABAAAAAAATAAgAAAADAAAAAAAUAAgAAAADAAMAAAAVAAgAAAAOAAUAAAAAAAkAAAAKAAUAAAABAAkAAAACAAMAAAACAAkAAAAAAAMAAAADAAkAAAACAAMAAAAEAAkAAAACAAMAAAAFAAkAAAAAAAAAAAAGAAkAAAADAAAAAAAHAAkAAAADAAEAAAAIAAkAAAADAAEAAAAJAAkAAAABAAIAAAAKAAkAAAAEAAEAAAALAAkAAAAAAAMAAAAMAAkAAAACAAAAAAANAAkAAAAAAAAAAAAOAAkAAAACAAAAAAAPAAkAAAACAAAAAAAQAAkAAAAAAAEAAAARAAkAAAABAAIAAAASAAkAAAADAAIAAAATAAkAAAADAAIAAAAUAAkAAAABAAMAAAAVAAkAAAAOAAUAAAAAAAoAAAAKAAUAAAABAAoAAAAAAAMAAAACAAoAAAAAAAIAAAADAAoAAAAAAAAAAAAEAAoAAAAAAAMAAAAFAAoAAAAAAAEAAAAGAAoAAAABAAIAAAAHAAoAAAABAAAAAAAIAAoAAAABAAMAAAAJAAoAAAADAAEAAAAKAAoAAAAEAAEAAAALAAoAAAACAAIAAAAMAAoAAAAAAAIAAAANAAoAAAACAAAAAAAOAAoAAAAAAAMAAAAPAAoAAAAAAAIAAAAQAAoAAAAAAAAAAAARAAoAAAADAAAAAAASAAoAAAABAAMAAAATAAoAAAABAAIAAAAUAAoAAAABAAAAAAAVAAoAAAAOAAUAAAAAAAsAAAAKAAUAAAABAAsAAAAAAAAAAAACAAsAAAAAAAIAAAADAAsAAAACAAMAAAAEAAsAAAAAAAEAAAAFAAsAAAAAAAIAAAAGAAsAAAADAAEAAAAHAAsAAAABAAIAAAAIAAsAAAADAAMAAAAJAAsAAAADAAEAAAAKAAsAAAAEAAIAAAALAAsAAAAAAAAAAAAMAAsAAAAAAAMAAAANAAsAAAACAAAAAAAOAAsAAAACAAIAAAAPAAsAAAAAAAAAAAAQAAsAAAACAAAAAAARAAsAAAABAAAAAAASAAsAAAADAAAAAAATAAsAAAADAAIAAAAUAAsAAAABAAAAAAAVAAsAAAAOAAUAAAAAAAwAAAAKAAYAAAABAAwAAAAMAAYAAAACAAwAAAANAAYAAAADAAwAAAALAAYAAAAEAAwAAAAMAAYAAAAFAAwAAAANAAYAAAAGAAwAAAALAAYAAAAHAAwAAAAMAAYAAAAIAAwAAAANAAYAAAAJAAwAAAALAAYAAAAKAAwAAAAMAAYAAAALAAwAAAANAAYAAAAMAAwAAAALAAYAAAANAAwAAAAMAAYAAAAOAAwAAAANAAYAAAAPAAwAAAALAAYAAAAQAAwAAAAMAAYAAAARAAwAAAANAAYAAAASAAwAAAALAAYAAAATAAwAAAAMAAYAAAAUAAwAAAANAAYAAAAVAAwAAAAOAAYAAAAAAA0AAAAKAAcAAAABAA0AAAAMAAcAAAACAA0AAAANAAcAAAADAA0AAAALAAcAAAAEAA0AAAAMAAcAAAAFAA0AAAANAAcAAAAGAA0AAAALAAcAAAAHAA0AAAAMAAcAAAAIAA0AAAANAAcAAAAJAA0AAAALAAcAAAAKAA0AAAAMAAcAAAALAA0AAAANAAcAAAAMAA0AAAALAAcAAAANAA0AAAAMAAcAAAAOAA0AAAANAAcAAAAPAA0AAAALAAcAAAAQAA0AAAAMAAcAAAARAA0AAAANAAcAAAASAA0AAAALAAcAAAATAA0AAAAMAAcAAAAUAA0AAAANAAcAAAAVAA0AAAAOAAcAAAA=")
+
+[node name="Blockers" type="StaticBody2D" parent="."]
+collision_layer = 16
+collision_mask = 0
+
+[node name="tent_03_03" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(128, 114)
+shape = SubResource("Rect_w2")
+
+[node name="tent_17_03" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(576, 114)
+shape = SubResource("Rect_w2")
+
+[node name="crates_06_05" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(208, 178)
+shape = SubResource("Rect_w1")
+
+[node name="crates_14_05" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(464, 178)
+shape = SubResource("Rect_w1")
+
+[node name="crates_07_08" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(240, 274)
+shape = SubResource("Rect_w1")
+
+[node name="crates_13_08" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(432, 274)
+shape = SubResource("Rect_w1")
+
+[node name="tent_04_09" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(160, 306)
+shape = SubResource("Rect_w2")
+
+[node name="tent_16_09" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(544, 306)
+shape = SubResource("Rect_w2")
+
+[node name="Decor" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="tent_03_03" type="Sprite2D" parent="Decor"]
+position = Vector2(128, 112)
+texture = ExtResource("4_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 32
+
+[node name="tent_17_03" type="Sprite2D" parent="Decor"]
+position = Vector2(576, 112)
+texture = ExtResource("4_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 32
+
+[node name="crates_06_05" type="Sprite2D" parent="Decor"]
+position = Vector2(208, 176)
+texture = ExtResource("4_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 35
+
+[node name="crates_14_05" type="Sprite2D" parent="Decor"]
+position = Vector2(464, 176)
+texture = ExtResource("4_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 35
+
+[node name="reeds_02_06" type="Sprite2D" parent="Decor"]
+position = Vector2(80, 208)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 12
+
+[node name="reeds_19_06" type="Sprite2D" parent="Decor"]
+position = Vector2(624, 208)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 12
+
+[node name="crates_07_08" type="Sprite2D" parent="Decor"]
+position = Vector2(240, 272)
+texture = ExtResource("4_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 35
+
+[node name="crates_13_08" type="Sprite2D" parent="Decor"]
+position = Vector2(432, 272)
+texture = ExtResource("4_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 35
+
+[node name="tent_04_09" type="Sprite2D" parent="Decor"]
+position = Vector2(160, 304)
+texture = ExtResource("4_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 32
+
+[node name="tent_16_09" type="Sprite2D" parent="Decor"]
+position = Vector2(544, 304)
+texture = ExtResource("4_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 32
+
+[node name="reeds_02_10" type="Sprite2D" parent="Decor"]
+position = Vector2(80, 336)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 12
+
+[node name="reeds_19_10" type="Sprite2D" parent="Decor"]
+position = Vector2(624, 336)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 12
+
+[node name="PlayerSpawn" parent="." instance=ExtResource("6_spawn")]
+position = Vector2(336, 336)
+
+[node name="Entry" type="Marker2D" parent="." groups=["story_spawn"]]
+position = Vector2(336, 336)
+
+[node name="Tollmaster" type="CharacterBody2D" parent="."]
+position = Vector2(336, 144)
+script = ExtResource("9_monster")
+encounter = "tollmaster"
+persist_id = "tollmaster"
+requires_flag = "robbed"
+after_script = "tollmaster_after"
+
+[node name="Monster_05_07" type="CharacterBody2D" parent="."]
+position = Vector2(176, 240)
+script = ExtResource("9_monster")
+encounter = "cutpurse"
+
+[node name="HideFire" type="Node2D" parent="."]
+position = Vector2(496, 368)
+script = ExtResource("10_interact")
+script_id = "rest"
+verb = "Rest"
+sheet = "res://props/Sprites/Props.png"
+frame = 33
+block_size = Vector2(24, 14)
+
+[node name="ExitOut" type="Area2D" parent="."]
+position = Vector2(336, 368)
+script = ExtResource("11_exit")
+target = "res://story/levels/reedway.tscn"
+marker = "HideoutDoor"
+size = Vector2(96, 32)
+
+[node name="TouchControls" parent="." instance=ExtResource("7_touch")]
+
+[node name="PauseButton" parent="." instance=ExtResource("8_pause")]

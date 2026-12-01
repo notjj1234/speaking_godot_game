@@ -24,6 +24,8 @@ const SAVE_FILE_PATH := "user://save.sav"
 ## Decorate (stickers on the title screen): built in code, between Journal
 ## and Settings. The decor layer draws the saved stickers under the menu.
 var decorate_button: Button
+## Story mode (docs/story_mode/PLAN.md): built in code, under Endless Horde.
+var story_button: Button
 var decor_layer: TitleDecorLayer
 ## The player's hero in the bottom-right corner; tap it to change the look.
 var title_hero: TitleHero
@@ -52,6 +54,7 @@ func _ready() -> void:
 	# Base-layer buttons. UiInputRouter dispatches the pointer; `pressed` is keyboard.
 	UiInputRouter.bind_button(tutorial_button, _on_tutorial_pressed)
 	UiInputRouter.bind_button(game_button, _on_game_pressed)
+	_add_story_button()
 	UiInputRouter.bind_button(load_button, _on_load_pressed)
 	UiInputRouter.bind_button(journal_button, _on_journal_pressed)
 	_add_decorate_button()
@@ -158,9 +161,13 @@ static func in_ios_browser_tab() -> bool:
 ## Portrait phones: bigger buttons and text (a small menu floated in the
 ## middle of a tall screen).
 func apply_menu_size(portrait: bool) -> void:
+	# With the Story button the menu has 8 rows: 6 px portrait gaps (10 px
+	# landscape; was 16) keep it no taller than before, clear of the title hero.
 	var size := Vector2(280, 56) if portrait else Vector2(240, 48)
 	var font := 20 if portrait else 16
-	for btn in [tutorial_button, game_button, load_button, journal_button, decorate_button, settings_button, exit_button]:
+	if tutorial_button and tutorial_button.get_parent() is BoxContainer:
+		tutorial_button.get_parent().add_theme_constant_override("separation", 6 if portrait else 10)
+	for btn in [tutorial_button, game_button, story_button, load_button, journal_button, decorate_button, settings_button, exit_button]:
 		if btn:
 			btn.custom_minimum_size = size
 			btn.add_theme_font_size_override("font_size", font)
@@ -181,7 +188,7 @@ func _setup_menu_focus_neighbors() -> void:
 	# Explicit vertical ring so Settings (and Exit when native) are never skipped.
 	# Older code wired Journal → Tutorial and left Settings unreachable by arrows.
 	var chain: Array[Control] = []
-	for btn in [tutorial_button, game_button, load_button, journal_button, decorate_button, settings_button]:
+	for btn in [tutorial_button, game_button, story_button, load_button, journal_button, decorate_button, settings_button]:
 		if btn == null:
 			continue
 		# Disabled buttons cannot take focus — link around them.
@@ -280,6 +287,27 @@ func _on_game_pressed() -> void:
 		return
 	print("✅ Starting Endless Horde...")
 	LevelManager.load_new_level(ENDLESS_HORDE_PATH, "", Vector2.ZERO)
+
+
+## Story mode: continues the saved story, or starts a new one in Dunmire.
+## Its progress is separate from the horde's (StorySession).
+func _on_story_pressed() -> void:
+	if _navigating or _any_confirm_open() or _is_journal_open():
+		return
+	_navigating = true
+	_prime_web_mic()
+	_restore_game_ui()
+	StorySession.start_from_title()
+
+
+func _add_story_button() -> void:
+	story_button = game_button.duplicate(0) as Button
+	story_button.name = "StartStory"
+	story_button.text = "Continue Story" if StoryState.is_started(SaveManager.read_saved_story()) else "Story"
+	var box := game_button.get_parent()
+	box.add_child(story_button)
+	box.move_child(story_button, game_button.get_index() + 1)
+	UiInputRouter.bind_button(story_button, _on_story_pressed)
 
 
 func _on_load_pressed() -> void:

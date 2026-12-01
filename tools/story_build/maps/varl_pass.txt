@@ -1,0 +1,38 @@
+name: VarlPass
+region: The East Pass
+music: story_boss
+enter: pass_enter
+tint: 0.8 0.8 0.9
+legend:
+T = tent
+c = crates
+B = mossy_boulder
+G = iron_gate
+entities:
+spawn 2 9
+marker WestGate 2 9
+npc Soldier 12 9 soldier guard
+monster 20 9 soldiers ifnot=soldiers_won
+monster 28 7 soldiers ifnot=soldiers_won
+monster 34 9 varl persist=varl flag=soldiers_won after=varl_after
+interact PassFire 6 10 rest Rest prop=campfire block=24x14
+exit ExitWest 1 8 1 2 res://story/levels/hamlet.tscn EastGate
+map:
+########################################
+#......................................#
+#......................................#
+#....TT........TT..........TT.......B..#
+#......................................#
+#.......c................c.............#
+#......................................#
+#......................................#
+#::::::::::::::::::::::::::::::::::::::#
+#::::::::::::::::::::::::::::::::::::::#
+#......................................#
+#.................c...........c........#
+#................................TT.GG.#
+#..B.......TT.........TT...............#
+#......................................#
+#......................................#
+########################################
+########################################

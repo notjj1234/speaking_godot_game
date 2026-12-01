@@ -1,4 +1,4 @@
-"""build_bosses.py — the four block bosses (enemies/bosses/*.png).
+"""build_bosses.py — the four block bosses and four midpoint minibosses (enemies/bosses/*.png).
 
     python3.13 tools/art_build/build_bosses.py            # writes all four sheets
     python3.13 tools/art_build/build_bosses.py --preview DIR  # also writes 2x on-grass previews
@@ -927,12 +927,191 @@ def slime_minion():
     return out
 
 
+# ============================================================ Minibosses ===
+# Midpoint lieutenants (HordeCurve.MINIBOSSES), one per arena, each dressed to
+# hint at that arena's boss. Built after the bosses (BOSSES keeps them last), and
+# every base builder is reloaded first, so the boss sheets above never change.
+
+
+def load_fresh(module_name: str, **overrides):
+    """load_scaled on a freshly reloaded base builder: the bosses above patch
+    module globals (palette, helm) that must not leak into a miniboss."""
+    importlib.reload(importlib.import_module(module_name))
+    return load_scaled(module_name, **overrides)
+
+
+# ------------------------------------------------------------ Slime Herald ---
+# The Slime King's crier: a smaller slime in the guard helmet his minions wear,
+# with a red plume. Same 16x2 layout as the King.
+
+HERALD_BODY = Mat("#f0a6d8", "#c86aae", "#86397a", rim="#ffd6f0")
+HERALD_BODY.grain = False
+
+
+def herald_frame(view, kind, k):
+    r = Rig(CELL, CELL, outline=KING_OUT)
+    cx = 64 if view != "side" else 66
+    lift = 0
+    if kind == "idle":
+        rx, top = (23, 24, 23)[k], (68, 69, 68)[k]
+    elif kind == "walk":
+        rx, top = ((28, 74), (23, 68), (18, 61))[k]
+    else:
+        rx, top = 23, 64
+    body = _dome(cx, rx, top)
+    if kind == "hit" and k >= 1:
+        peak_x = cx - 5 if view == "side" else cx
+        body |= m_poly([(peak_x - 9, top + 10), (peak_x + 2, top - 10 + 4 * (k - 1)), (peak_x + 9, top + 8)])
+        lift = 6 * k
+    idx = r.part(body, HERALD_BODY, rim=True, band=2)
+    h = FLOOR - top
+    cap = m_ellipse(cx - rx * 0.25, top + h * 0.3, rx * 0.5, h * 0.18)
+    r.dot({p for p in cap if r.lab.get(p) == idx}, HERALD_BODY.mid_hi)
+    _face(r, cx, rx, top + 4, view)
+    hx = cx - (2 if view == "side" else 0)
+    _minion_helmet(r, hx, top, rx, view, lift)
+    # Plume: a red tuft on the helmet's crown, leaning back.
+    lean = -4 if view == "side" else 0
+    r.part(m_poly([(hx - 3, top - lift + 2), (hx + 3, top - lift + 2), (hx + lean + 1, top - lift - 12)]), PLUME)
+    glint = {(cx - rx // 3, top + h // 2 - 4), (cx - rx // 3 + 1, top + h // 2 - 4)}
+    r.dot({p for p in glint if r.lab.get(p) == idx}, "#ffffff")
+    return r.render(**PLAYER_STYLE)
+
+
+def slime_herald():
+    cells = []
+    for kind in ("idle", "walk", "hit"):
+        for view in ("down", "up", "side"):
+            for k in range(3):
+                cells.append(herald_frame(view, kind, k))
+    blank = Rig(CELL, CELL).render()
+    cells += [blank] * (32 - len(cells))
+    out = sheet(cells, 16, CELL, CELL)
+    assert out.size == (16 * CELL, 2 * CELL)
+    return out
+
+
+# ------------------------------------------------------------ Bone Drummer ---
+# A skeleton in a moss tabard with a war drum slung on its chest (a hint at the
+# Bone Captain's bones and thrusts). Keeps the plain kettle helm and spear.
+
+DRUM_COAT = Mat("#6fa877", "#477a54", "#284a33")
+DRUM_SKIN = Mat("#fbf2d8", "#dccb9f", "#a48f63")
+DRUM_WOOD = Mat("#c87a44", "#93522c", "#5b3017")
+
+
+def drummer_detail(r, P):
+    coats = _parts_of(r, DRUM_COAT, 60)
+    if not coats:
+        return
+    tab = max(coats.values(), key=lambda pts: _box(pts)[3] - _box(pts)[1])
+    x0, y0, x1, y1 = _box(tab)
+    cx64, top64 = (x0 + x1) // 4, y0 // 2
+    if P.d == "up":                         # only the strap shows from behind
+        r.part(h_limb(cx64 - 6, top64, cx64 + 6, top64 + 10, 1, 1), DRUM_WOOD)
+        return
+    dx = 4 if P.d == "side" else 0
+    dcx, dcy = cx64 + dx, top64 + 9
+    r.part(h_limb(cx64 - 6, top64 - 1, dcx + 5, dcy - 2, 1, 1), DRUM_WOOD)      # strap
+    r.part(h_ellipse(dcx, dcy + 2, 6 if P.d == "down" else 4, 4), DRUM_WOOD)    # shell
+    r.part(h_ellipse(dcx, dcy - 1, 6 if P.d == "down" else 4, 2), DRUM_SKIN)    # head
+    for t in (-4, 0, 4) if P.d == "down" else (-2, 2):                           # hoop lacing
+        r.dot(_hi({(dcx + t, dcy + 2), (dcx + t, dcy + 4)}), DRUM_SKIN.lo)
+    if P.d == "down":                                                            # a skull mark
+        r.dot({Hi(((dcx) * K, (dcy + 2) * K)), Hi(((dcx) * K + 1, (dcy + 2) * K)),
+               Hi(((dcx) * K, (dcy + 2) * K + 1)), Hi(((dcx) * K + 1, (dcy + 2) * K + 1))}, DRUM_SKIN.hi)
+
+
+def bone_drummer():
+    sk = load_fresh("build_skeleton", ragged=h_ragged, CRIMSON=DRUM_COAT)
+    return humanoid_sheet(sk.draw, drummer_detail, dither=(DRUM_COAT,))
+
+
+# --------------------------------------------------------- Standard-Bearer ---
+# An orc carrying the Warlord's banner: red cloth with his white horns on it,
+# and the Warlord's red war paint.
+
+BEAR_SKIN = Mat("#8b9a63", "#606c40", "#3b4226")
+BANNER = Mat("#e0503f", "#ad322a", "#6d1c18")
+POLE = Mat("#a8774a", "#77502d", "#4a3019")
+
+
+def bearer_detail(r, P):
+    ti, torso = _biggest(r, BEAR_SKIN)
+    if not torso:
+        return
+    x0, y0, x1, y1 = _box(torso)
+    if P.d == "side":
+        px, way = x0 // 2 - 1, -1           # over the back shoulder, cloth trailing
+    elif P.d == "up":
+        px, way = x0 // 2 + 1, -1
+    else:
+        px, way = x1 // 2 + 1, 1
+    bottom = y1 // 2 + 4
+    r.part(h_rect(px, 4, px + 1, bottom), POLE)
+    r.part(h_ellipse(px, 3, 1, 1), GOLD)                                           # finial
+    fx0, fx1 = (px + 2, px + 14) if way > 0 else (px - 13, px - 1)
+    tail = fx1 if way > 0 else fx0
+    r.part(h_poly([(fx0, 5), (fx1, 5), (tail - 3 * way, 12), (fx1, 19), (fx0, 19)]), BANNER)
+    mx = (fx0 + fx1) // 2
+    for s in (-1, 1):                                                              # the Warlord's horns
+        r.part(h_poly([(mx + 2 * s, 13), (mx + 4 * s, 13), (mx + 5 * s, 8)]), HORN)
+
+
+def standard_bearer():
+    orc = load_fresh("build_orc", jag_skirt=h_jag_skirt, SKIN=BEAR_SKIN, OCHRE=WAR_PAINT)
+    return humanoid_sheet(orc.draw, bearer_detail, dither=(BEAR_SKIN, orc.LEATHER))
+
+
+# ------------------------------------------------------------- Frost Scout ---
+# The Frost Bandit's scout: a deep blue hood with a white fur rim, frost glints
+# and one small ice shard where the Bandit wears his crown.
+
+SCOUT_HOOD = Mat("#6f95d6", "#466aaa", "#2a4475")
+SCOUT_LEATHER = Mat("#9a8f86", "#6e645c", "#463f39")
+SCOUT_STEEL = Mat("#eef8ff", "#b9dcef", "#749fbb")
+
+
+def scout_detail(r, P):
+    for pts in _parts_of(r, SCOUT_HOOD, 40).values():
+        own = set(pts)
+        for x, y in pts:                      # fur rim along the bottom edge of the hood
+            if (x, y + 1) not in own and (x, y - 1) in own:
+                r.dot(_hi({(x, y)}), FUR.hi if (x // 2) % 2 else FUR.mid)
+    hi_, hood = _biggest(r, SCOUT_HOOD)
+    if hood:
+        hx0, hy0, hx1, hy1 = _box(hood)
+        own = set(hood)
+        for fx, fy in ((0.3, 0.3), (0.7, 0.5)):
+            x, y = int(hx0 + (hx1 - hx0) * fx), int(hy0 + (hy1 - hy0) * fy)
+            if _inside(own, x, y):
+                _sparkle(r, x, y, ICE.hi, ICE.mid)
+    if P.d == "side":
+        hx_, hy = _head(5, 6)
+    else:
+        hx_, hy = _head(6, 6)
+    r.part(h_poly([(hx_ - 2, hy - 6), (hx_ + 2, hy - 6), (hx_, hy - 11)]), ICE)
+    for pts in _parts_of(r, SCOUT_STEEL, 60).values():
+        _rivets(r, pts, SCOUT_STEEL, 5)
+
+
+def frost_scout():
+    bd = load_fresh("build_bandit", HOOD=SCOUT_HOOD, LEATHER=SCOUT_LEATHER, STEEL=SCOUT_STEEL,
+                    WRAP="#e4f1fb", OUT="#16212e")
+    return humanoid_sheet(bd.draw, scout_detail, dither=(SCOUT_LEATHER, SCOUT_HOOD))
+
+
 BOSSES = {
     "slime_king": slime_king,
     "slime_minion": slime_minion,
     "bone_captain": bone_captain,
     "orc_warlord": orc_warlord,
     "frost_bandit": frost_bandit,
+    # Minibosses last (they reload the base builders).
+    "slime_herald": slime_herald,
+    "bone_drummer": bone_drummer,
+    "standard_bearer": standard_bearer,
+    "frost_scout": frost_scout,
 }
 
 

@@ -1,0 +1,51 @@
+name: Dunmire
+region: Dunmire
+music: story_village
+enter: dunmire_enter
+tint: 1.0 0.9 0.72
+look: true
+legend:
+H = reed_hut
+W = well_dry
+C = cart
+r = reeds
+T = dead_tree
+d = dry_bush
+f = field
+e = fence
+entities:
+spawn 10 8
+npc Hesk 7 7 hesk hesk
+npc Lyra 16 6 lyra bard
+npc Tobin 21 13 tobin tobin
+npc Fenn 7 13 fenn fenn wander
+npc Pell 13 5 pell pell
+interact Goat 27 16 goat Call prop=goat block=0x0
+interact RestFire 5 10 rest Rest prop=campfire badge=fire:Rest block=24x14
+interact WellTalk 14 7 well Look block=0x0
+interact SignEast 26 11 sign_dunmire Read prop=signpost block=10x10
+monster 4 16 slime_one
+monster 9 16 slime_one
+exit ExitEast 28 9 1 2 res://story/levels/reedway.tscn WestGate gate=road_open hint=Lyra:_finish_your_work_first!
+marker EastGate 26 9
+map:
+##############################
+#............................#
+#.T..........................#
+#...........HH...d.......T...#
+#..HH...............HH.......#
+#.......HH.................T.#
+#........:....W........ee....#
+#........:................d..#
+#........:...................#
+#...:::::::::::::::::::::::::#
+#...:::::::::::::::::::::::::#
+#..............:......CC.....#
+#..........ff..:ff...........#
+#...r..........:.............#
+#.r..r.....d........d.....T..#
+#..r....r.........T..........#
+#.....r.................T....#
+#............................#
+##############################
+##############################

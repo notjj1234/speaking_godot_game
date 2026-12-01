@@ -1,0 +1,400 @@
+[gd_scene load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://story/levels/story_level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://tile_maps/grass_background.tscn" id="2_bg"]
+[ext_resource type="PackedScene" path="res://tile_maps/grass-01.tscn" id="3_ground"]
+[ext_resource type="Texture2D" path="res://props/Sprites/Props.png" id="4_props"]
+[ext_resource type="Texture2D" path="res://story/props/StoryProps.png" id="5_story_props"]
+[ext_resource type="PackedScene" path="res://levels/player_spawn.tscn" id="6_spawn"]
+[ext_resource type="PackedScene" path="res://touch_controls/Scene/touch_controls.tscn" id="7_touch"]
+[ext_resource type="PackedScene" path="res://touch_controls/Scene/pause_button.tscn" id="8_pause"]
+[ext_resource type="Script" path="res://story/world/story_monster.gd" id="9_monster"]
+[ext_resource type="Script" path="res://story/world/story_interactable.gd" id="10_interact"]
+[ext_resource type="Script" path="res://story/world/story_exit.gd" id="11_exit"]
+[ext_resource type="Script" path="res://story/kingdom/story_building.gd" id="15_building"]
+[ext_resource type="PackedScene" path="res://npc/npc_hero_style.tscn" id="12_npc_hero"]
+[ext_resource type="PackedScene" path="res://npc/npc.tscn" id="13_npc_old"]
+[ext_resource type="PackedScene" path="res://npc/npc_behavior_wander.tscn" id="14_wander"]
+[ext_resource type="Resource" path="res://story/npcs/hesk.tres" id="n_hesk"]
+[ext_resource type="Resource" path="res://story/npcs/lyra.tres" id="n_lyra"]
+[ext_resource type="Resource" path="res://story/npcs/tobin.tres" id="n_tobin"]
+[ext_resource type="Resource" path="res://story/npcs/fenn.tres" id="n_fenn"]
+[ext_resource type="Resource" path="res://story/npcs/pell.tres" id="n_pell"]
+
+[sub_resource type="RectangleShape2D" id="Rect_w1"]
+size = Vector2(28, 24)
+
+[sub_resource type="RectangleShape2D" id="Rect_w2"]
+size = Vector2(60, 24)
+
+[node name="Dunmire" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_level")
+offer_look_screen = true
+level_music = &"story_village"
+enter_script = "dunmire_enter"
+region_name = "Dunmire"
+metadata/generated_from = "tools/story_build/maps/dunmire.txt (build_story_maps.py) - edit the map, not this file"
+
+[node name="GrassBackground" parent="." instance=ExtResource("2_bg")]
+modulate = Color(1, 0.9, 0.72, 1)
+
+[node name="Ground" parent="." instance=ExtResource("3_ground")]
+modulate = Color(1, 0.9, 0.72, 1)
+tile_map_data = PackedByteArray("AAAAAAAAAAAKAAQAAAABAAAAAAAMAAQAAAACAAAAAAANAAQAAAADAAAAAAALAAQAAAAEAAAAAAAMAAQAAAAFAAAAAAANAAQAAAAGAAAAAAALAAQAAAAHAAAAAAAMAAQAAAAIAAAAAAANAAQAAAAJAAAAAAALAAQAAAAKAAAAAAAMAAQAAAALAAAAAAANAAQAAAAMAAAAAAALAAQAAAANAAAAAAAMAAQAAAAOAAAAAAANAAQAAAAPAAAAAAALAAQAAAAQAAAAAAAMAAQAAAARAAAAAAANAAQAAAASAAAAAAALAAQAAAATAAAAAAAMAAQAAAAUAAAAAAANAAQAAAAVAAAAAAALAAQAAAAWAAAAAAAMAAQAAAAXAAAAAAANAAQAAAAYAAAAAAALAAQAAAAZAAAAAAAMAAQAAAAaAAAAAAANAAQAAAAbAAAAAAALAAQAAAAcAAAAAAAMAAQAAAAdAAAAAAAOAAQAAAAAAAEAAAAKAAUAAAABAAEAAAAAAAIAAAACAAEAAAAAAAIAAAADAAEAAAAAAAMAAAAEAAEAAAACAAMAAAAFAAEAAAACAAMAAAAGAAEAAAADAAEAAAAHAAEAAAADAAEAAAAIAAEAAAABAAIAAAAJAAEAAAABAAMAAAAKAAEAAAABAAMAAAALAAEAAAAAAAAAAAAMAAEAAAAAAAMAAAANAAEAAAAAAAMAAAAOAAEAAAAAAAAAAAAPAAEAAAACAAAAAAAQAAEAAAACAAAAAAARAAEAAAADAAIAAAASAAEAAAADAAIAAAATAAEAAAABAAMAAAAUAAEAAAABAAAAAAAVAAEAAAABAAAAAAAWAAEAAAAAAAMAAAAXAAEAAAAAAAIAAAAYAAEAAAAAAAIAAAAZAAEAAAAAAAMAAAAaAAEAAAACAAMAAAAbAAEAAAADAAMAAAAcAAEAAAADAAEAAAAdAAEAAAAOAAUAAAAAAAIAAAAKAAUAAAABAAIAAAAAAAEAAAACAAIAAAACAAAAAAADAAIAAAAAAAEAAAAEAAIAAAACAAAAAAAFAAIAAAACAAIAAAAGAAIAAAADAAAAAAAHAAIAAAADAAIAAAAIAAIAAAABAAIAAAAJAAIAAAADAAIAAAAKAAIAAAABAAIAAAALAAIAAAACAAMAAAAMAAIAAAAAAAAAAAANAAIAAAACAAMAAAAOAAIAAAAAAAAAAAAPAAIAAAACAAMAAAAQAAIAAAAAAAEAAAARAAIAAAADAAMAAAASAAIAAAADAAEAAAATAAIAAAADAAAAAAAUAAIAAAADAAEAAAAVAAIAAAADAAAAAAAWAAIAAAACAAAAAAAXAAIAAAAAAAEAAAAYAAIAAAACAAAAAAAZAAIAAAAAAAEAAAAaAAIAAAACAAAAAAAbAAIAAAADAAIAAAAcAAIAAAADAAAAAAAdAAIAAAAOAAUAAAAAAAMAAAAKAAUAAAABAAMAAAACAAIAAAACAAMAAAACAAAAAAADAAMAAAACAAAAAAAEAAMAAAAAAAMAAAAFAAMAAAAAAAMAAAAGAAMAAAABAAAAAAAHAAMAAAABAAAAAAAIAAMAAAADAAIAAAAJAAMAAAADAAIAAAAKAAMAAAADAAAAAAALAAMAAAAAAAEAAAAMAAMAAAAAAAEAAAANAAMAAAACAAMAAAAOAAMAAAACAAMAAAAPAAMAAAAAAAIAAAAQAAMAAAAAAAIAAAARAAMAAAABAAMAAAASAAMAAAABAAMAAAATAAMAAAADAAEAAAAUAAMAAAADAAEAAAAVAAMAAAADAAMAAAAWAAMAAAACAAIAAAAXAAMAAAACAAIAAAAYAAMAAAACAAAAAAAZAAMAAAACAAAAAAAaAAMAAAAAAAMAAAAbAAMAAAABAAMAAAAcAAMAAAABAAAAAAAdAAMAAAAOAAUAAAAAAAQAAAAKAAUAAAABAAQAAAAAAAEAAAACAAQAAAAAAAMAAAADAAQAAAACAAAAAAAEAAQAAAAAAAIAAAAFAAQAAAACAAMAAAAGAAQAAAADAAEAAAAHAAQAAAABAAMAAAAIAAQAAAABAAAAAAAJAAQAAAABAAIAAAAKAAQAAAADAAMAAAALAAQAAAAAAAEAAAAMAAQAAAACAAIAAAANAAQAAAAAAAAAAAAOAAQAAAAAAAIAAAAPAAQAAAAAAAMAAAAQAAQAAAACAAAAAAARAAQAAAADAAIAAAASAAQAAAABAAAAAAATAAQAAAADAAEAAAAUAAQAAAABAAMAAAAVAAQAAAADAAAAAAAWAAQAAAAAAAAAAAAXAAQAAAAAAAEAAAAYAAQAAAAAAAMAAAAZAAQAAAACAAAAAAAaAAQAAAAAAAIAAAAbAAQAAAADAAMAAAAcAAQAAAADAAEAAAAdAAQAAAAOAAUAAAAAAAUAAAAKAAUAAAABAAUAAAAAAAMAAAACAAUAAAACAAMAAAADAAUAAAAAAAMAAAAEAAUAAAACAAMAAAAFAAUAAAAAAAAAAAAGAAUAAAADAAAAAAAHAAUAAAADAAEAAAAIAAUAAAABAAIAAAAJAAUAAAADAAEAAAAKAAUAAAABAAIAAAALAAUAAAAAAAMAAAAMAAUAAAAAAAAAAAANAAUAAAACAAAAAAAOAAUAAAAAAAAAAAAPAAUAAAACAAAAAAAQAAUAAAAAAAEAAAARAAUAAAABAAIAAAASAAUAAAADAAIAAAATAAUAAAABAAMAAAAUAAUAAAADAAIAAAAVAAUAAAABAAMAAAAWAAUAAAAAAAIAAAAXAAUAAAAAAAMAAAAYAAUAAAACAAMAAAAZAAUAAAAAAAMAAAAaAAUAAAACAAMAAAAbAAUAAAABAAAAAAAcAAUAAAADAAAAAAAdAAUAAAAOAAUAAAAAAAYAAAAKAAUAAAABAAYAAAACAAIAAAACAAYAAAAAAAEAAAADAAYAAAACAAIAAAAEAAYAAAAAAAIAAAAFAAYAAAAAAAMAAAAGAAYAAAABAAAAAAAHAAYAAAADAAEAAAAIAAYAAAADAAAAAAAJAAYAAAAEAAAAAAAKAAYAAAADAAAAAAALAAYAAAACAAIAAAAMAAYAAAAAAAEAAAANAAYAAAAAAAAAAAAOAAYAAAAAAAEAAAAPAAYAAAACAAAAAAAQAAYAAAAAAAIAAAARAAYAAAABAAMAAAASAAYAAAABAAAAAAATAAYAAAADAAMAAAAUAAYAAAADAAAAAAAVAAYAAAADAAMAAAAWAAYAAAACAAMAAAAXAAYAAAACAAIAAAAYAAYAAAAAAAEAAAAZAAYAAAACAAIAAAAaAAYAAAAAAAIAAAAbAAYAAAABAAMAAAAcAAYAAAABAAAAAAAdAAYAAAAOAAUAAAAAAAcAAAAKAAUAAAABAAcAAAAAAAIAAAACAAcAAAAAAAAAAAADAAcAAAAAAAEAAAAEAAcAAAAAAAMAAAAFAAcAAAAAAAAAAAAGAAcAAAABAAMAAAAHAAcAAAABAAAAAAAIAAcAAAABAAIAAAAJAAcAAAAEAAEAAAAKAAcAAAADAAEAAAALAAcAAAACAAIAAAAMAAcAAAACAAAAAAANAAcAAAAAAAMAAAAOAAcAAAAAAAAAAAAPAAcAAAAAAAIAAAAQAAcAAAAAAAMAAAARAAcAAAABAAIAAAASAAcAAAABAAMAAAATAAcAAAADAAAAAAAUAAcAAAABAAIAAAAVAAcAAAABAAAAAAAWAAcAAAACAAMAAAAXAAcAAAAAAAIAAAAYAAcAAAAAAAAAAAAZAAcAAAAAAAEAAAAaAAcAAAAAAAMAAAAbAAcAAAABAAAAAAAcAAcAAAABAAMAAAAdAAcAAAAOAAUAAAAAAAgAAAAKAAUAAAABAAgAAAAAAAMAAAACAAgAAAACAAMAAAADAAgAAAACAAIAAAAEAAgAAAAAAAMAAAAFAAgAAAACAAAAAAAGAAgAAAABAAAAAAAHAAgAAAABAAIAAAAIAAgAAAADAAIAAAAJAAgAAAAEAAEAAAAKAAgAAAABAAIAAAALAAgAAAAAAAAAAAAMAAgAAAAAAAAAAAANAAgAAAACAAAAAAAOAAgAAAACAAMAAAAPAAgAAAAAAAAAAAAQAAgAAAAAAAIAAAARAAgAAAADAAEAAAASAAgAAAABAAMAAAATAAgAAAADAAMAAAAUAAgAAAADAAIAAAAVAAgAAAABAAMAAAAWAAgAAAAAAAMAAAAXAAgAAAAAAAMAAAAYAAgAAAACAAMAAAAZAAgAAAACAAIAAAAaAAgAAAAAAAMAAAAbAAgAAAADAAAAAAAcAAgAAAABAAAAAAAdAAgAAAAOAAUAAAAAAAkAAAAKAAUAAAABAAkAAAACAAAAAAACAAkAAAAAAAAAAAADAAkAAAACAAAAAAAEAAkAAAAMAAAAAAAFAAkAAAAOAAAAAAAGAAkAAAAOAAAAAAAHAAkAAAAOAAAAAAAIAAkAAAAOAAAAAAAJAAkAAAANAAAAAAAKAAkAAAAOAAAAAAALAAkAAAAOAAAAAAAMAAkAAAAOAAAAAAANAAkAAAAOAAAAAAAOAAkAAAAOAAAAAAAPAAkAAAAOAAAAAAAQAAkAAAAOAAAAAAARAAkAAAAOAAAAAAASAAkAAAAOAAAAAAATAAkAAAAOAAAAAAAUAAkAAAAOAAAAAAAVAAkAAAAOAAAAAAAWAAkAAAAOAAAAAAAXAAkAAAAOAAAAAAAYAAkAAAAOAAAAAAAZAAkAAAAOAAAAAAAaAAkAAAAOAAAAAAAbAAkAAAAOAAAAAAAcAAkAAAAPAAAAAAAdAAkAAAAOAAUAAAAAAAoAAAAKAAUAAAABAAoAAAAAAAIAAAACAAoAAAACAAAAAAADAAoAAAAAAAMAAAAEAAoAAAAMAAMAAAAFAAoAAAANAAMAAAAGAAoAAAANAAMAAAAHAAoAAAANAAMAAAAIAAoAAAANAAMAAAAJAAoAAAANAAMAAAAKAAoAAAANAAMAAAALAAoAAAANAAMAAAAMAAoAAAANAAMAAAANAAoAAAANAAMAAAAOAAoAAAANAAMAAAAPAAoAAAAOAAMAAAAQAAoAAAANAAMAAAARAAoAAAANAAMAAAASAAoAAAANAAMAAAATAAoAAAANAAMAAAAUAAoAAAANAAMAAAAVAAoAAAANAAMAAAAWAAoAAAANAAMAAAAXAAoAAAANAAMAAAAYAAoAAAANAAMAAAAZAAoAAAANAAMAAAAaAAoAAAANAAMAAAAbAAoAAAANAAMAAAAcAAoAAAAPAAMAAAAdAAoAAAAOAAUAAAAAAAsAAAAKAAUAAAABAAsAAAAAAAMAAAACAAsAAAACAAAAAAADAAsAAAACAAIAAAAEAAsAAAAAAAAAAAAFAAsAAAACAAAAAAAGAAsAAAADAAIAAAAHAAsAAAABAAMAAAAIAAsAAAADAAAAAAAJAAsAAAADAAIAAAAKAAsAAAABAAAAAAALAAsAAAAAAAEAAAAMAAsAAAAAAAIAAAANAAsAAAACAAMAAAAOAAsAAAAAAAEAAAAPAAsAAAAEAAEAAAAQAAsAAAACAAMAAAARAAsAAAADAAEAAAASAAsAAAABAAIAAAATAAsAAAADAAMAAAAUAAsAAAADAAEAAAAVAAsAAAABAAMAAAAWAAsAAAACAAIAAAAXAAsAAAAAAAMAAAAYAAsAAAACAAAAAAAZAAsAAAACAAIAAAAaAAsAAAAAAAAAAAAbAAsAAAADAAAAAAAcAAsAAAADAAIAAAAdAAsAAAAOAAUAAAAAAAwAAAAKAAUAAAABAAwAAAAAAAAAAAACAAwAAAAAAAEAAAADAAwAAAACAAIAAAAEAAwAAAAAAAMAAAAFAAwAAAAAAAEAAAAGAAwAAAADAAMAAAAHAAwAAAABAAIAAAAIAAwAAAADAAIAAAAJAAwAAAADAAMAAAAKAAwAAAADAAAAAAALAAwAAAAAAAMAAAAMAAwAAAAAAAEAAAANAAwAAAACAAIAAAAOAAwAAAACAAMAAAAPAAwAAAAEAAEAAAAQAAwAAAACAAIAAAARAAwAAAADAAAAAAASAAwAAAABAAMAAAATAAwAAAADAAMAAAAUAAwAAAADAAAAAAAVAAwAAAABAAIAAAAWAAwAAAAAAAIAAAAXAAwAAAAAAAAAAAAYAAwAAAAAAAEAAAAZAAwAAAACAAIAAAAaAAwAAAAAAAMAAAAbAAwAAAADAAEAAAAcAAwAAAADAAMAAAAdAAwAAAAOAAUAAAAAAA0AAAAKAAUAAAABAA0AAAAAAAMAAAACAA0AAAACAAAAAAADAA0AAAAAAAEAAAAEAA0AAAACAAAAAAAFAA0AAAAAAAEAAAAGAA0AAAADAAMAAAAHAA0AAAABAAAAAAAIAA0AAAADAAMAAAAJAA0AAAABAAAAAAAKAA0AAAABAAIAAAALAA0AAAAAAAMAAAAMAA0AAAAAAAAAAAANAA0AAAAAAAIAAAAOAA0AAAACAAIAAAAPAA0AAAAEAAIAAAAQAA0AAAACAAIAAAARAA0AAAADAAAAAAASAA0AAAADAAEAAAATAA0AAAADAAAAAAAUAA0AAAADAAEAAAAVAA0AAAABAAMAAAAWAA0AAAAAAAIAAAAXAA0AAAAAAAMAAAAYAA0AAAACAAAAAAAZAA0AAAAAAAEAAAAaAA0AAAACAAAAAAAbAA0AAAADAAEAAAAcAA0AAAADAAMAAAAdAA0AAAAOAAUAAAAAAA4AAAAKAAUAAAABAA4AAAACAAIAAAACAA4AAAACAAIAAAADAA4AAAACAAAAAAAEAA4AAAAAAAMAAAAFAA4AAAAAAAAAAAAGAA4AAAABAAMAAAAHAA4AAAABAAAAAAAIAA4AAAADAAIAAAAJAA4AAAADAAAAAAAKAA4AAAADAAAAAAALAA4AAAACAAIAAAAMAA4AAAAAAAEAAAANAA4AAAAAAAEAAAAOAA4AAAACAAMAAAAPAA4AAAAAAAIAAAAQAA4AAAAAAAMAAAARAA4AAAABAAIAAAASAA4AAAABAAMAAAATAA4AAAADAAEAAAAUAA4AAAADAAMAAAAVAA4AAAADAAMAAAAWAA4AAAACAAMAAAAXAA4AAAACAAIAAAAYAA4AAAACAAIAAAAZAA4AAAACAAAAAAAaAA4AAAAAAAMAAAAbAA4AAAABAAAAAAAcAA4AAAABAAMAAAAdAA4AAAAOAAUAAAAAAA8AAAAKAAUAAAABAA8AAAACAAMAAAACAA8AAAACAAMAAAADAA8AAAAAAAMAAAAEAA8AAAAAAAAAAAAFAA8AAAACAAAAAAAGAA8AAAADAAIAAAAHAA8AAAABAAMAAAAIAA8AAAABAAAAAAAJAA8AAAADAAMAAAAKAA8AAAADAAMAAAALAA8AAAAAAAAAAAAMAA8AAAACAAIAAAANAA8AAAACAAIAAAAOAA8AAAAAAAIAAAAPAA8AAAAAAAMAAAAQAA8AAAACAAMAAAARAA8AAAADAAEAAAASAA8AAAABAAIAAAATAA8AAAABAAMAAAAUAA8AAAADAAIAAAAVAA8AAAADAAIAAAAWAA8AAAAAAAEAAAAXAA8AAAACAAMAAAAYAA8AAAACAAMAAAAZAA8AAAAAAAMAAAAaAA8AAAAAAAAAAAAbAA8AAAADAAAAAAAcAA8AAAADAAIAAAAdAA8AAAAOAAUAAAAAABAAAAAKAAUAAAABABAAAAACAAAAAAACABAAAAAAAAMAAAADABAAAAAAAAAAAAAEABAAAAAAAAAAAAAFABAAAAAAAAEAAAAGABAAAAADAAMAAAAHABAAAAADAAAAAAAIABAAAAADAAAAAAAJABAAAAABAAIAAAAKABAAAAABAAAAAAALABAAAAAAAAIAAAAMABAAAAAAAAIAAAANABAAAAAAAAAAAAAOABAAAAAAAAEAAAAPABAAAAAAAAEAAAAQABAAAAACAAIAAAARABAAAAADAAAAAAASABAAAAABAAIAAAATABAAAAABAAIAAAAUABAAAAABAAMAAAAVABAAAAADAAEAAAAWABAAAAACAAAAAAAXABAAAAACAAAAAAAYABAAAAAAAAMAAAAZABAAAAAAAAAAAAAaABAAAAAAAAAAAAAbABAAAAADAAEAAAAcABAAAAADAAMAAAAdABAAAAAOAAUAAAAAABEAAAAKAAUAAAABABEAAAABAAAAAAACABEAAAADAAEAAAADABEAAAADAAIAAAAEABEAAAABAAIAAAAFABEAAAABAAIAAAAGABEAAAAAAAMAAAAHABEAAAAAAAMAAAAIABEAAAACAAIAAAAJABEAAAACAAMAAAAKABEAAAACAAAAAAALABEAAAABAAIAAAAMABEAAAADAAEAAAANABEAAAADAAIAAAAOABEAAAADAAMAAAAPABEAAAABAAMAAAAQABEAAAABAAMAAAARABEAAAAAAAAAAAASABEAAAAAAAAAAAATABEAAAACAAMAAAAUABEAAAACAAAAAAAVABEAAAAAAAIAAAAWABEAAAADAAAAAAAXABEAAAABAAAAAAAYABEAAAADAAEAAAAZABEAAAADAAIAAAAaABEAAAABAAIAAAAbABEAAAAAAAIAAAAcABEAAAAAAAMAAAAdABEAAAAOAAUAAAAAABIAAAAKAAYAAAABABIAAAAMAAYAAAACABIAAAANAAYAAAADABIAAAALAAYAAAAEABIAAAAMAAYAAAAFABIAAAANAAYAAAAGABIAAAALAAYAAAAHABIAAAAMAAYAAAAIABIAAAANAAYAAAAJABIAAAALAAYAAAAKABIAAAAMAAYAAAALABIAAAANAAYAAAAMABIAAAALAAYAAAANABIAAAAMAAYAAAAOABIAAAANAAYAAAAPABIAAAALAAYAAAAQABIAAAAMAAYAAAARABIAAAANAAYAAAASABIAAAALAAYAAAATABIAAAAMAAYAAAAUABIAAAANAAYAAAAVABIAAAALAAYAAAAWABIAAAAMAAYAAAAXABIAAAANAAYAAAAYABIAAAALAAYAAAAZABIAAAAMAAYAAAAaABIAAAANAAYAAAAbABIAAAALAAYAAAAcABIAAAAMAAYAAAAdABIAAAAOAAYAAAAAABMAAAAKAAcAAAABABMAAAAMAAcAAAACABMAAAANAAcAAAADABMAAAALAAcAAAAEABMAAAAMAAcAAAAFABMAAAANAAcAAAAGABMAAAALAAcAAAAHABMAAAAMAAcAAAAIABMAAAANAAcAAAAJABMAAAALAAcAAAAKABMAAAAMAAcAAAALABMAAAANAAcAAAAMABMAAAALAAcAAAANABMAAAAMAAcAAAAOABMAAAANAAcAAAAPABMAAAALAAcAAAAQABMAAAAMAAcAAAARABMAAAANAAcAAAASABMAAAALAAcAAAATABMAAAAMAAcAAAAUABMAAAANAAcAAAAVABMAAAALAAcAAAAWABMAAAAMAAcAAAAXABMAAAANAAcAAAAYABMAAAALAAcAAAAZABMAAAAMAAcAAAAaABMAAAANAAcAAAAbABMAAAALAAcAAAAcABMAAAAMAAcAAAAdABMAAAAOAAcAAAA=")
+
+[node name="Blockers" type="StaticBody2D" parent="."]
+collision_layer = 16
+collision_mask = 0
+
+[node name="dead_tree_02_02" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(80, 82)
+shape = SubResource("Rect_w1")
+
+[node name="reed_hut_12_03" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(416, 114)
+shape = SubResource("Rect_w2")
+
+[node name="dead_tree_25_03" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(816, 114)
+shape = SubResource("Rect_w1")
+
+[node name="reed_hut_03_04" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(128, 146)
+shape = SubResource("Rect_w2")
+
+[node name="reed_hut_20_04" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(672, 146)
+shape = SubResource("Rect_w2")
+
+[node name="reed_hut_08_05" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(288, 178)
+shape = SubResource("Rect_w2")
+
+[node name="dead_tree_27_05" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(880, 178)
+shape = SubResource("Rect_w1")
+
+[node name="well_dry_14_06" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(464, 210)
+shape = SubResource("Rect_w1")
+
+[node name="fence_23_06" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(752, 210)
+shape = SubResource("Rect_w1")
+
+[node name="fence_24_06" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(784, 210)
+shape = SubResource("Rect_w1")
+
+[node name="cart_22_11" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(736, 370)
+shape = SubResource("Rect_w2")
+
+[node name="dead_tree_26_14" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(848, 466)
+shape = SubResource("Rect_w1")
+
+[node name="dead_tree_18_15" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(592, 498)
+shape = SubResource("Rect_w1")
+
+[node name="dead_tree_24_16" type="CollisionShape2D" parent="Blockers"]
+position = Vector2(784, 530)
+shape = SubResource("Rect_w1")
+
+[node name="Decor" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="dead_tree_02_02" type="Sprite2D" parent="Decor"]
+position = Vector2(80, 80)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 11
+
+[node name="reed_hut_12_03" type="Sprite2D" parent="Decor"]
+position = Vector2(416, 112)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 0
+
+[node name="dry_bush_17_03" type="Sprite2D" parent="Decor"]
+position = Vector2(560, 112)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 14
+
+[node name="dead_tree_25_03" type="Sprite2D" parent="Decor"]
+position = Vector2(816, 112)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 11
+
+[node name="reed_hut_03_04" type="Sprite2D" parent="Decor"]
+position = Vector2(128, 144)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 0
+
+[node name="reed_hut_20_04" type="Sprite2D" parent="Decor"]
+position = Vector2(672, 144)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 0
+
+[node name="reed_hut_08_05" type="Sprite2D" parent="Decor"]
+position = Vector2(288, 176)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 0
+
+[node name="dead_tree_27_05" type="Sprite2D" parent="Decor"]
+position = Vector2(880, 176)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 11
+
+[node name="well_dry_14_06" type="Sprite2D" parent="Decor"]
+position = Vector2(464, 208)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 3
+
+[node name="fence_23_06" type="Sprite2D" parent="Decor"]
+position = Vector2(752, 208)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 6
+
+[node name="fence_24_06" type="Sprite2D" parent="Decor"]
+position = Vector2(784, 208)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 6
+
+[node name="dry_bush_26_07" type="Sprite2D" parent="Decor"]
+position = Vector2(848, 240)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 14
+
+[node name="cart_22_11" type="Sprite2D" parent="Decor"]
+position = Vector2(736, 368)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 10
+
+[node name="field_11_12" type="Sprite2D" parent="Decor"]
+position = Vector2(384, 384)
+texture = ExtResource("5_story_props")
+hframes = 16
+vframes = 3
+frame = 8
+
+[node name="field_16_12" type="Sprite2D" parent="Decor"]
+position = Vector2(544, 384)
+texture = ExtResource("5_story_props")
+hframes = 16
+vframes = 3
+frame = 8
+
+[node name="reeds_04_13" type="Sprite2D" parent="Decor"]
+position = Vector2(144, 432)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 12
+
+[node name="reeds_02_14" type="Sprite2D" parent="Decor"]
+position = Vector2(80, 464)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 12
+
+[node name="reeds_05_14" type="Sprite2D" parent="Decor"]
+position = Vector2(176, 464)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 12
+
+[node name="dry_bush_11_14" type="Sprite2D" parent="Decor"]
+position = Vector2(368, 464)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 14
+
+[node name="dry_bush_20_14" type="Sprite2D" parent="Decor"]
+position = Vector2(656, 464)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 14
+
+[node name="dead_tree_26_14" type="Sprite2D" parent="Decor"]
+position = Vector2(848, 464)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 11
+
+[node name="reeds_03_15" type="Sprite2D" parent="Decor"]
+position = Vector2(112, 496)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 12
+
+[node name="reeds_08_15" type="Sprite2D" parent="Decor"]
+position = Vector2(272, 496)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 12
+
+[node name="dead_tree_18_15" type="Sprite2D" parent="Decor"]
+position = Vector2(592, 496)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 11
+
+[node name="reeds_06_16" type="Sprite2D" parent="Decor"]
+position = Vector2(208, 528)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 12
+
+[node name="dead_tree_24_16" type="Sprite2D" parent="Decor"]
+position = Vector2(784, 528)
+texture = ExtResource("5_story_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 11
+
+[node name="PlayerSpawn" parent="." instance=ExtResource("6_spawn")]
+position = Vector2(336, 272)
+
+[node name="Hesk" parent="." instance=ExtResource("12_npc_hero")]
+position = Vector2(240, 240)
+npc_resource = ExtResource("n_hesk")
+
+[node name="Lyra" parent="." instance=ExtResource("12_npc_hero")]
+position = Vector2(528, 208)
+npc_resource = ExtResource("n_lyra")
+
+[node name="Tobin" parent="." instance=ExtResource("12_npc_hero")]
+position = Vector2(688, 432)
+npc_resource = ExtResource("n_tobin")
+
+[node name="Fenn" parent="." instance=ExtResource("12_npc_hero")]
+position = Vector2(240, 432)
+npc_resource = ExtResource("n_fenn")
+
+[node name="NpcWanderBehavior" parent="Fenn" instance=ExtResource("14_wander")]
+
+[node name="Pell" parent="." instance=ExtResource("12_npc_hero")]
+position = Vector2(432, 176)
+npc_resource = ExtResource("n_pell")
+
+[node name="Goat" type="Node2D" parent="."]
+position = Vector2(880, 528)
+script = ExtResource("10_interact")
+script_id = "goat"
+verb = "Call"
+sheet = "res://story/props/StoryProps.png"
+frame = 30
+block_size = Vector2(0, 0)
+
+[node name="RestFire" type="Node2D" parent="."]
+position = Vector2(176, 336)
+script = ExtResource("10_interact")
+script_id = "rest"
+verb = "Rest"
+sheet = "res://props/Sprites/Props.png"
+frame = 33
+block_size = Vector2(24, 14)
+badge_icon = "fire"
+badge_word = "Rest"
+
+[node name="WellTalk" type="Node2D" parent="."]
+position = Vector2(464, 240)
+script = ExtResource("10_interact")
+script_id = "well"
+verb = "Look"
+block_size = Vector2(0, 0)
+
+[node name="SignEast" type="Node2D" parent="."]
+position = Vector2(848, 368)
+script = ExtResource("10_interact")
+script_id = "sign_dunmire"
+verb = "Read"
+sheet = "res://story/props/StoryProps.png"
+frame = 7
+block_size = Vector2(10, 10)
+
+[node name="Monster_04_16" type="CharacterBody2D" parent="."]
+position = Vector2(144, 528)
+script = ExtResource("9_monster")
+encounter = "slime_one"
+
+[node name="Monster_09_16" type="CharacterBody2D" parent="."]
+position = Vector2(304, 528)
+script = ExtResource("9_monster")
+encounter = "slime_one"
+
+[node name="ExitEast" type="Area2D" parent="."]
+position = Vector2(912, 320)
+script = ExtResource("11_exit")
+target = "res://story/levels/reedway.tscn"
+marker = "WestGate"
+size = Vector2(32, 64)
+gate_flag = "road_open"
+gate_hint = "Lyra: finish your work first!"
+
+[node name="EastGate" type="Marker2D" parent="." groups=["story_spawn"]]
+position = Vector2(848, 304)
+
+[node name="TouchControls" parent="." instance=ExtResource("7_touch")]
+
+[node name="PauseButton" parent="." instance=ExtResource("8_pause")]

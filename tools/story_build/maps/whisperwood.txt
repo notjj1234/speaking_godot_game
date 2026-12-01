@@ -1,0 +1,50 @@
+name: Whisperwood
+region: Whisperwood
+music: story_forest
+enter: whisperwood_enter
+tint: 0.78 0.92 0.78
+legend:
+P = pine
+b = bush_dark
+t = toadstools
+L = log
+entities:
+spawn 2 12
+marker WestGate 2 12
+marker EastGate 37 10
+npc Wren 4 10 wren scout
+npc Hermit 21 9 hermit hermit
+npc Caravan 25 15 caravan caravan
+interact ForestSign 11 4 forest_sign Read prop=signpost block=10x10
+interact ForestFire 15 6 rest Rest prop=campfire badge=fire:Rest block=24x14
+monster 13 11 wolf_pack
+monster 22 13 bandits
+monster 29 11 wolf_pack
+monster 34 9 rootkeeper persist=rootkeeper flag=caravan_safe after=rootkeeper_after
+exit ExitWest 1 11 1 2 res://story/levels/cobbleford.tscn EastGate
+exit ExitEast 38 9 1 2 res://story/levels/hamlet.tscn WestGate gate=hamlet_open hint=Something_blocks_the_road.
+map:
+########################################
+#......................................#
+#.......P........P.....................#
+#..P...................P.........P.....#
+#......................................#
+#.........:::::::::::..................#
+#....P....:::::::::::......P.......P...#
+#.......b.:.........:..................#
+#.........:..P......:.b................#
+#.....P...:......P..:...P.....:::::::::#
+#.........:.........:.........:::::::::#
+#::::::::::.........:.........:..b.....#
+#::::::::::.......t.:....P....:........#
+#....b........P.....:......LL.:...P....#
+#...................:.........:......b.#
+#......P............:::::::::::........#
+#.P.........b.......:::::::::::........#
+#.........................b.....t......#
+#..............P....................P..#
+#...P..................P....P..........#
+#...........P..................P.......#
+#......................................#
+########################################
+########################################

@@ -65,6 +65,11 @@ func has_save() -> bool:
 
 
 func save_game() -> void:
+	# Story mode never writes the horde's scene/player/items/bonfire
+	# (docs/story_mode/PLAN.md §4): only `story`, progress and the look.
+	if StorySession.active:
+		_save_story_only()
+		return
 	update_player_data()
 	update_scene_path()
 	update_item_data()
@@ -72,6 +77,11 @@ func save_game() -> void:
 	var tracker := get_node_or_null("/root/ProgressTracker")
 	if tracker and tracker.has_method("snapshot"):
 		current_save["progress"] = tracker.snapshot()
+	# The story key lives on disk (story saves write it there directly), so a
+	# horde save carries the newest one instead of a stale or missing copy.
+	var disk_story = _read_raw_save().get("story")
+	if disk_story is Dictionary:
+		current_save["story"] = disk_story
 	var file := FileAccess.open(SAVE_PATH + "save.sav", FileAccess.WRITE)
 	if file == null:
 		print("❌ SaveManager: Failed to open save file for writing")
@@ -91,6 +101,39 @@ func _read_raw_save() -> Dictionary:
 	if json.parse(file.get_line()) != OK or not (json.get_data() is Dictionary):
 		return {}
 	return json.get_data()
+
+
+## Story mode's save: the file as it is, with `story`, `progress` and the
+## bonfire look keys replaced. With no save yet, the horde keys are the
+## defaults (empty scene_path, so the title's Load stays hidden).
+func _save_story_only() -> void:
+	StorySession.sync_to_state()
+	var data := _read_raw_save()
+	if data.is_empty():
+		data = current_save.duplicate(true)
+		data["bonfire"] = StorySession.horde_bonfire()
+	var bonfire = data.get("bonfire", {})
+	if not (bonfire is Dictionary):
+		bonfire = {}
+	bonfire.merge(PlayerManager.bonfire_look_dict(), true)
+	data["bonfire"] = bonfire
+	var tracker := get_node_or_null("/root/ProgressTracker")
+	if tracker and tracker.has_method("snapshot"):
+		data["progress"] = tracker.snapshot()
+	data["story"] = StoryState.snapshot()
+	current_save["story"] = data["story"]
+	var file := FileAccess.open(SAVE_PATH + "save.sav", FileAccess.WRITE)
+	if file == null:
+		print("❌ SaveManager: Failed to open save file for the story")
+		return
+	file.store_line(JSON.stringify(data))
+	print("✅ SaveManager: story saved")
+
+
+## The save's story dict, or {} when there is no story yet.
+func read_saved_story() -> Dictionary:
+	var story = _read_raw_save().get("story", {})
+	return story if story is Dictionary else {}
 
 
 ## The save's bonfire dict (look, weapons, points...), or {} with no save.
@@ -152,6 +195,10 @@ func _read_loadable_save() -> Dictionary:
 
 
 func load_game() -> void:
+	# Pause -> Load inside the story goes back to the last story save.
+	if StorySession.active:
+		StorySession.continue_from_save()
+		return
 	var save_dict := _read_loadable_save()
 	if save_dict.is_empty():
 		return
@@ -193,7 +240,8 @@ func update_player_data() -> void:
 func update_scene_path() -> void:
 	var p : String = ""
 	for c in get_tree().root.get_children():
-		if c is Level:
+		# A story level (even one being freed) is never the horde's place.
+		if c is Level and not c is StoryLevel:
 			p = c.scene_file_path
 			break
 	# Never resume mid-Training (autosaves fire there too): it saves as "go to
@@ -253,6 +301,7 @@ func reset_save() -> void:
 	var tracker := get_node_or_null("/root/ProgressTracker")
 	if tracker and tracker.has_method("load_from_save"):
 		tracker.load_from_save({})
+	StoryState.reset()
 	# Belt and braces: on some platforms (web/IndexedDB) remove reports OK but
 	# the file persists — write the fresh empty save so a reset survives reboot.
 	var wipe := FileAccess.open(SAVE_PATH + "save.sav", FileAccess.WRITE)

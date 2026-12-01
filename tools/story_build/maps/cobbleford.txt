@@ -1,0 +1,51 @@
+name: Cobbleford
+region: Cobbleford
+music: story_town
+enter: cobbleford_enter
+tint: 1.0 1.0 1.0
+legend:
+M = market_sq on_dirt
+h = cottage
+b = cottage_blue
+I = inn
+S = stall
+K = cart
+O = oak
+L = lantern
+s = signpost
+entities:
+spawn 3 11
+marker WestGate 2 11
+npc Guard 4 12 guard guard
+npc Marla 12 9 marla marla
+npc Bram 8 13 bram bram
+npc Clerk 25 6 clerk clerk
+npc Baker 10 6 baker baker
+npc Ada 23 13 ada ada wander
+npc Dyer 22 9 dyer dyer
+interact Inn 30 5 inn_rest Rest block=0x0 badge=rest:Inn
+exit ExitWest 1 10 1 2 res://story/levels/reedway.tscn EastGate
+exit ExitEast 32 10 1 2 res://story/levels/whisperwood.tscn WestGate gate=forest_open hint=The_forest_road._Not_yet.
+map:
+##################################
+#................................#
+#................................#
+#..hh...bb......::......hh...II..#
+#...............::...............#
+#...............::...............#
+#...............::...............#
+#.O..........MM.::.MM..........O.#
+#..........SS...::...SS..........#
+#...s...........::...............#
+#::::::::::::::::::::::::::::::::#
+#::::::::::::::::::::::::::::::::#
+#.....KK.....MM.::.MM......KK....#
+#...............::...............#
+#...............L:...............#
+#..bb...........::...........hh..#
+#........hh.....::......bb.......#
+#...............::...............#
+#.O.............::.............O.#
+#................................#
+##################################
+##################################

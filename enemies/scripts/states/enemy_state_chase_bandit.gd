@@ -106,3 +106,8 @@ func scale_reach(factor: float) -> void:
 
 func can_start_ranged() -> bool:
 	return _phase == Phase.ORBIT
+
+
+## Mid-lunge (the miniboss Frost Trail drops spikes along it).
+func is_darting() -> bool:
+	return _phase == Phase.DART_IN

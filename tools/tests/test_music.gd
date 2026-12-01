@@ -77,7 +77,8 @@ func _check_files() -> void:
 	var tracks: Dictionary = music.get("TRACKS")
 	var ids := tracks.keys()
 	ids.sort()
-	_check("fourteen tracks", tracks.size() == 14, str(ids))
+	# 14 horde / camp tracks + 7 story mode tracks (story_*).
+	_check("twenty-two tracks", tracks.size() == 22, str(ids))
 	for id in [&"title", &"tutorial", &"meadow", &"ruins", &"ashen", &"frozen",
 			&"boss_slime", &"boss_bone", &"boss_orc", &"boss_frost", &"camp",
 			&"npc_smith", &"npc_trainer", &"npc_cook"]:

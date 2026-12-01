@@ -13,6 +13,9 @@ const CAMP_PATH := "res://levels/endless_horde/camp/camp.tscn"
 ## MusicManager tracks: one per arena (HordeCurve.ARENA_NAMES order), one per boss kind.
 const ARENA_MUSIC: Array[StringName] = [&"meadow", &"ruins", &"ashen", &"frozen"]
 const BOSS_MUSIC := {"slime": &"boss_slime", "skeleton": &"boss_bone", "orc": &"boss_orc", "bandit": &"boss_frost"}
+## Midpoint minibosses (HordeCurve.MINIBOSSES) share one track, so each boss
+## theme stays a surprise for its own fight.
+const MINIBOSS_MUSIC := &"miniboss"
 const CAMP_RETRY_DELAY := 0.25
 
 const NORMAL_HP := 6
@@ -338,6 +341,8 @@ func _begin_stage(stage: int) -> void:
 	_stage = maxi(stage, 1)
 	if HordeCurve.is_boss_stage(_stage):
 		CoachTips.show_once(self, "first_boss", CoachTips.FIRST_BOSS)
+	elif HordeCurve.is_miniboss_stage(_stage):
+		CoachTips.show_once(self, "first_miniboss", CoachTips.FIRST_MINIBOSS)
 	elif _arena_index > 0 and _arena_index != arena_before:
 		CoachTips.show_once(self, "new_arena", CoachTips.NEW_ARENA)
 	var short_retry := false
@@ -380,6 +385,13 @@ func _on_stage_cleared() -> void:
 		if sfx:
 			sfx.play(&"victory")
 		print("✅ Boss stage ", _stage, " cleared, resting at the camp")
+	elif HordeCurve.is_miniboss_stage(_stage):
+		# A miniboss is a cheer, not a camp trip: the run goes straight on.
+		_label.text = "%s defeated!" % str(HordeCurve.miniboss_for_stage(_stage).get("name", "Miniboss"))
+		var sfx := get_node_or_null("/root/Sfx")
+		if sfx:
+			sfx.play(&"victory")
+		print("✅ Miniboss stage ", _stage, " cleared, the run goes on")
 	if tracker and tracker.has_method("request_flush"):
 		tracker.request_flush()
 	spawn_bonus_chest(_stage)
@@ -398,6 +410,7 @@ func spawn_bonus_chest(stage: int) -> TreasureChest:
 	chest.persistent = false
 	chest.item_data = GEM_ITEM
 	chest.quantity = HordeCurve.bonus_chest_gems(stage)
+	chest.big = HordeCurve.is_miniboss_stage(stage)
 	if randf() < BONUS_STICKER_CHANCE:
 		chest.sticker_id = StickerCatalog.random_locked()
 	add_child(chest)
@@ -456,6 +469,8 @@ func _spawn_one_enemy(index: int) -> void:
 		enemy.splits_on_destroy = false
 
 	var boss := HordeCurve.boss_for_stage(_stage)
+	if boss.is_empty():
+		boss = HordeCurve.miniboss_for_stage(_stage)
 	if not boss.is_empty():
 		enemy.make_boss(boss, HordeCurve.boss_phase_hp(_stage))
 		for hb: HurtBox in enemy.find_children("*", "HurtBox"):
@@ -475,6 +490,9 @@ func _spawn_one_enemy(index: int) -> void:
 	_apply_speed_multiplier(enemy, HordeCurve.speed_multiplier(_stage) * easing)
 	if enemy.is_boss():
 		enemy.boss_phase_changed.connect(_on_boss_phase_changed.bind(enemy))
+	var notice := str(boss.get("notice", ""))
+	if notice != "" and is_instance_valid(PlayerHud) and PlayerHud.has_method("show_notice"):
+		PlayerHud.show_notice(notice)
 
 
 ## First-run easing (HordeCurve.first_run_ease) for the current stage.
@@ -513,6 +531,8 @@ func _music_for(stage: int) -> StringName:
 		return &""
 	if HordeCurve.is_boss_stage(stage):
 		return BOSS_MUSIC.get(str(HordeCurve.boss_for_stage(stage).get("kind", "")), &"")
+	if HordeCurve.is_miniboss_stage(stage):
+		return MINIBOSS_MUSIC
 	return ARENA_MUSIC[HordeCurve.arena_index_for(stage) % ARENA_MUSIC.size()]
 
 
@@ -798,6 +818,8 @@ func _stage_label(stage: int) -> String:
 	# web build has no system font to fall back on.
 	if HordeCurve.is_boss_stage(stage):
 		return "Stage %d - %s" % [stage, str(HordeCurve.boss_for_stage(stage).get("name", "Boss"))]
+	if HordeCurve.is_miniboss_stage(stage):
+		return "Stage %d - %s" % [stage, str(HordeCurve.miniboss_for_stage(stage).get("name", "Miniboss"))]
 	var arena_name := _arena.display_name if _arena else HordeCurve.arena_name_for(HordeCurve.arena_index_for(stage))
 	return "Stage %d - %s" % [stage, arena_name]
 

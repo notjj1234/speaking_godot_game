@@ -1,0 +1,45 @@
+name: Reedway
+region: The Reedway
+music: story_road
+enter: reedway_enter
+tint: 1.0 0.97 0.85
+legend:
+O = oak
+r = reeds
+B = mossy_boulder
+s = signpost
+F = campfire
+entities:
+spawn 3 9
+marker WestGate 2 9
+marker EastGate 41 11
+marker HideoutDoor 36 15
+monster 9 12 road_mix
+monster 17 7 slime_two
+monster 22 11 beetle_one
+monster 31 6 cutpurse
+monster 37 9 cutpurse_pair
+interact SignRoad 18 4 sign_reedway Read block=0x0
+interact RoadFire 30 12 rest Rest badge=fire:Rest block=0x0
+exit ExitWest 1 8 1 2 res://story/levels/dunmire.tscn EastGate
+exit ExitEast 42 10 1 2 res://story/levels/cobbleford.tscn WestGate
+exit ExitHideout 36 16 2 1 res://story/levels/goblin_hideout.tscn Entry gate=robbed hint=Thick_reeds._Nothing_here_yet.
+map:
+############################################
+#..........................................#
+#.........O.........O......................#
+#..O..............s...........O............#
+#.......B.............................O....#
+#...........:::::::::::::::................#
+#...........:::::::::::::::................#
+#...........:.............:.....r.....B....#
+#::::::::::::.............:......r.........#
+#::::::::::::.r.........B.:................#
+#..............r..r.......:::::::::::::::::#
+#....r.r..................::::F::::::::::::#
+#...............O............r......r..s...#
+#.....O...............O.....r..............#
+#.................................O.....O..#
+#..........................................#
+############################################
+############################################

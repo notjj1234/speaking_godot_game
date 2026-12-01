@@ -204,6 +204,21 @@ SONGS: dict[str, dict] = {
         ],
         form="ABC",
     ),
+    # Minibosses (every arena's stage 10): a short, urgent A minor skirmish that
+    # climbs like a warning, so each boss theme stays a surprise for its own fight.
+    "miniboss": dict(
+        bpm=144, beats=4, duty=0.25, harm_duty=0.5,
+        bass="gallop", harm="stab", drums="rock",
+        chords=["Am | F | G | E | Am | F | Dm | E",
+                "F | G | Am | Am | Dm | E | F | E"],
+        lead=[
+            "A4 . C5 . E5 . A5 . | F5 . E5 . C5 . A4 . | G4 . B4 . D5 . G5 . | G#5 - - - E5 - . . |"
+            "A5 . G5 . E5 . C5 . | F5 . A5 . C6 . A5 . | D5 . F5 . A5 . F5 . | E5 - G#5 - B5 - - -",
+            "C6 - - - A5 - F5 - | D6 - - - B5 - G5 - | E6 - C6 - A5 - E5 - | A5 - - - - - . . |"
+            "F5 . A5 . D6 . A5 . | G#5 . B5 . E6 . B5 . | A5 . F5 . C5 . F5 . | E5 - G#5 - E5 - - -",
+        ],
+        form="AB",
+    ),
     # Camp: a calm campfire waltz with a crackling fire.
     "camp": dict(
         bpm=84, beats=3, duty=0.25, harm_duty=0.125,
@@ -215,6 +230,105 @@ SONGS: dict[str, dict] = {
             "F4 - Bb4 - D5 - | G5 - F5 - D5 - | Eb5 - C5 - A4 - | Bb4 - - - . .",
             "G5 - - - Eb5 - | F5 - - - D5 - | Eb5 - D5 - C5 - | C5 - - - A4 - |"
             "Bb4 - G5 - - - | F5 - D5 - Bb4 - | C5 - Eb5 - D5 C5 | Bb4 - - - - -",
+        ],
+        form="AB",
+    ),
+    # --- Story mode (docs/story_mode/PLAN.md section 5): all original. -------
+    # Dunmire: a wistful village waltz by the fire, D minor lifting to F.
+    "story_village": dict(
+        bpm=92, beats=3, duty=0.25, harm_duty=0.125,
+        bass="waltz", harm="waltz", drums="fire",
+        chords=["Dm | Bb | F | C | Dm | Bb | Gm A | Dm",
+                "F | C | Bb | F | Gm | Dm | Bb C | F"],
+        lead=[
+            "D5 - - - A4 - | Bb4 - D5 - F5 - | A4 - - - C5 - | E5 - - - . . |"
+            "F5 - E5 - D5 - | D5 - - - Bb4 - | G4 - Bb4 - C#5 - | D5 - - - . .",
+            "A5 - - - F5 - | G5 - - - E5 - | F5 - D5 - Bb4 - | C5 - - - A4 - |"
+            "Bb4 - D5 - G5 - | F5 - - - D5 - | D5 - C5 - E5 - | F5 - - - - -",
+        ],
+        form="AB",
+    ),
+    # The road: a walking adventure in G with a mixolydian F.
+    "story_road": dict(
+        bpm=120, beats=4, duty=0.25, harm_duty=0.125,
+        bass="octave", harm="arp", drums="rock",
+        chords=["G | F | C | G | G | F | C D | G",
+                "Em | C | D | G | Em | C | A | D"],
+        lead=[
+            "G4 - B4 - D5 - G5 - | F5 - - E5 D5 - C5 - | E5 - G5 - C5 - E5 - | D5 - - - B4 - G4 - |"
+            "G5 - - F5 E5 - D5 - | F5 - A5 - F5 - C5 - | E5 - C5 - D5 - F#5 - | G5 - - - G4 - . .",
+            "E5 - G5 - B5 - G5 - | E5 - - - C5 - E5 - | F#5 - A5 - D5 - F#5 - | G5 - - - B4 - D5 - |"
+            "E5 - - D5 E5 - G5 - | C5 - E5 - G5 - C6 - | A5 - G5 - E5 - C#5 - | D5 - - - . . . .",
+        ],
+        form="AB",
+    ),
+    # Market towns: a bustling tune in F.
+    "story_town": dict(
+        bpm=126, beats=4, duty=0.5, harm_duty=0.25,
+        bass="half", harm="stab", drums="light",
+        chords=["F | C | Dm | Bb | F | C | Bb C | F",
+                "Bb | C | Am | Dm | Gm | C | Bb C | F"],
+        lead=[
+            "C5 - F5 - A5 - F5 - | G5 - E5 - C5 - - - | D5 - F5 - A5 - D5 - | Bb4 - D5 - F5 - - - |"
+            "A5 - G5 - F5 - A5 - | G5 - - - E5 - C5 - | D5 - Bb4 - E5 - G5 - | F5 - - - . . . .",
+            "D5 - F5 - Bb5 - - - | C5 - E5 - G5 - - - | A4 - C5 - E5 - A5 - | F5 - - - D5 - - - |"
+            "G5 - Bb5 - G5 - D5 - | E5 - G5 - C6 - - - | Bb5 - A5 - G5 - E5 - | F5 - - - - - . .",
+        ],
+        form="AB",
+    ),
+    # Whisperwood: hushed A minor with an echoing lead.
+    "story_forest": dict(
+        bpm=96, beats=4, duty=0.5, harm_duty=0.125, echo=True,
+        bass="slow", harm="arp_slow", drums="sparse",
+        chords=["Am | Em | F | G | Am | Em | F G | Am",
+                "C | G | Dm | Am | F | C | Dm E | Am"],
+        lead=[
+            "A4 - - - E5 - - - | G5 - - - B4 - - - | C5 - - - A5 - F5 - | D5 - - - B4 - G4 - |"
+            "E5 - - - A5 - - - | G5 - E5 - B4 - - - | A4 - C5 - D5 - B4 - | A4 - - - - - . .",
+            ". . E5 - G5 - - - | D5 - - - B4 - - - | . . F5 - A5 - - - | E5 - - - C5 - - - |"
+            "A5 - - - F5 - C5 - | G5 - - - E5 - C5 - | F5 - D5 - G#4 - B4 - | A4 - - - - - . .",
+        ],
+        form="AB",
+    ),
+    # The hamlet and the council: a warm founding theme in C.
+    "story_hamlet": dict(
+        bpm=108, beats=4, duty=0.25, harm_duty=0.125,
+        bass="march", harm="arp", drums="light",
+        chords=["C | Am | F | G | C | Am | F G | C",
+                "F | G | Em | Am | F | G | Dm G | C"],
+        lead=[
+            "E5 - - - G5 - E5 - | C5 - - - A4 - C5 - | F5 - - - A5 - F5 - | D5 - - - G5 - - - |"
+            "E5 - G5 - C6 - B5 - | A5 - - - E5 - - - | F5 - A5 - G5 - B4 - | C5 - - - - - . .",
+            "A5 - - G5 F5 - C5 - | B4 - - C5 D5 - G5 - | G5 - - F5 E5 - B4 - | C5 - - D5 E5 - A5 - |"
+            "A5 - - - C6 - A5 - | G5 - - - B5 - G5 - | F5 - E5 - D5 - B4 - | C5 - - - - - . .",
+        ],
+        form="AB",
+    ),
+    # Story battles: driving E minor.
+    "story_battle": dict(
+        bpm=152, beats=4, duty=0.25, harm_duty=0.5,
+        bass="gallop", harm="power", drums="war",
+        chords=["Em | C | D | B | Em | C | Am B | Em",
+                "Am | Em | C | D | Am | Em | C | B"],
+        lead=[
+            "E5 - G5 - B5 - G5 - | C6 - - B5 A5 - G5 - | F#5 - A5 - D6 - A5 - | B5 - - - D#5 - F#5 - |"
+            "E5 - E5 G5 B5 - E6 - | C6 - B5 - A5 - E5 - | A5 - C6 - B5 - D#5 - | E5 - - - E4 - . .",
+            "A5 - - - C6 - A5 - | G5 - - - E5 - B4 - | C5 - E5 - G5 - C6 - | D6 - - - A5 - F#5 - |"
+            "A5 - C6 - E6 - C6 - | B5 - G5 - E5 - G5 - | C6 - B5 - A5 - G5 - | F#5 - - - D#5 - - -",
+        ],
+        form="AB",
+    ),
+    # Story bosses and the last chapter: tense D minor.
+    "story_boss": dict(
+        bpm=140, beats=4, duty=0.5, harm_duty=0.25,
+        bass="gallop", harm="power", drums="war",
+        chords=["Dm | Bb | C | A | Dm | Bb | Gm A | Dm",
+                "Gm | Dm | Eb | A | Gm | Dm | Bb | A"],
+        lead=[
+            "D5 - D5 F5 A5 - D6 - | Bb5 - - A5 G5 - F5 - | E5 - G5 - C6 - G5 - | A5 - - - C#5 - E5 - |"
+            "F5 - A5 - D6 - F6 - | D6 - C6 - Bb5 - F5 - | G5 - Bb5 - A5 - C#5 - | D5 - - - D4 - . .",
+            "G5 - - - Bb5 - D6 - | A5 - - - F5 - D5 - | Eb5 - G5 - Bb5 - Eb6 - | C#6 - - - A5 - E5 - |"
+            "D6 - Bb5 - G5 - Bb5 - | A5 - F5 - D5 - F5 - | Bb5 - A5 - G5 - F5 - | E5 - - - C#5 - - -",
         ],
         form="AB",
     ),

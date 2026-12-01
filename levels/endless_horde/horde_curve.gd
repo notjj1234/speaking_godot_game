@@ -11,7 +11,7 @@ static func spawn_total(stage: int) -> int:
 
 
 static func retry_quota(stage: int, short: bool) -> int:
-	if is_boss_stage(stage):
+	if is_boss_stage(stage) or is_miniboss_stage(stage):
 		return 1
 	var full := spawn_total(stage)
 	if not short:
@@ -56,6 +56,8 @@ static func split_count_for(stage: int) -> int:
 static func kind_for(stage: int, index: int) -> String:
 	if is_boss_stage(stage):
 		return str(boss_for_stage(stage).get("kind", "slime"))
+	if is_miniboss_stage(stage):
+		return str(miniboss_for_stage(stage).get("kind", "slime"))
 	if stage <= 2:
 		return "slime"
 	if stage <= 4:
@@ -182,8 +184,50 @@ static func boss_reward_gems(stage: int) -> int:
 	return BOSS_REWARD_BASE + BOSS_REWARD_STEP * maxi(int(stage / BOSS_EVERY) - 1, 0)
 
 
+## Minibosses: the middle of every arena block (10, 30, 50...) is one
+## lieutenant of that arena's boss. It goes through Enemy.make_boss with its own
+## "phases" / "bands", foreshadows the boss with a smaller version of its attack
+## and adds one "signature" move (enemies/scripts/miniboss/). Beating one does
+## not leave for the camp: the run goes on, and the stage's bonus chest is the
+## big gold one with MINIBOSS_CHEST_BONUS extra coins. Minibosses never use the
+## boss weapon drop. "notice" shows on the HUD when it enters (ASCII only).
+const MINIBOSS_EVERY_OFFSET := 10
+const MINIBOSS_CHEST_BONUS := 3
+const MINIBOSSES: Array[Dictionary] = [
+	{"name": "Slime Herald", "kind": "slime", "sheet": "res://enemies/bosses/slime_herald.png", "adds": 1,
+		"add_sheet": "res://enemies/bosses/slime_minion.png", "add_chase": true,
+		"phases": 2, "bands": [2, 3], "signature": &"hop_slam",
+		"tune": {"Chase/chase_speed": 1.1, "Signature/cooldown": 0.85},
+		"notice": "The Slime King sent his herald!"},
+	{"name": "Bone Drummer", "kind": "skeleton", "sheet": "res://enemies/bosses/bone_drummer.png", "adds": 0,
+		"phases": 2, "bands": [2, 3], "signature": &"boomerang",
+		"tune": {"Chase/thrust_cooldown": 0.85, "Signature/cooldown": 0.85},
+		"notice": "A drum beats for the Bone Captain!"},
+	{"name": "Standard-Bearer", "kind": "orc", "sheet": "res://enemies/bosses/standard_bearer.png", "adds": 0,
+		"phases": 2, "bands": [2, 3], "signature": &"double_charge",
+		"tune": {"Chase/charge_cooldown": 0.85},
+		"notice": "The Orc Warlord's banner is coming!"},
+	{"name": "Frost Scout", "kind": "bandit", "sheet": "res://enemies/bosses/frost_scout.png", "adds": 0,
+		"phases": 2, "bands": [2, 3], "signature": &"frost_trail",
+		"tune": {"Chase/dart_cooldown": 0.85, "Ranged/cooldown": 0.85},
+		"ranged": {"shape": "shard", "count": 1, "count_step": 1, "spread_deg": 20.0, "speed": 110.0,
+			"cooldown": 3.4, "windup": 0.5},
+		"notice": "The Frost Bandit's scout is on your trail!"},
+]
+
+
+static func is_miniboss_stage(stage: int) -> bool:
+	return stage > 0 and stage % ARENA_STAGE_SPAN == MINIBOSS_EVERY_OFFSET
+
+
+static func miniboss_for_stage(stage: int) -> Dictionary:
+	if not is_miniboss_stage(stage):
+		return {}
+	return MINIBOSSES[arena_index_for(stage) % MINIBOSSES.size()]
+
+
 ## Every 5th stage clear drops a bonus chest in the arena (boss stages pay out
-## with the boss chest at camp instead).
+## with the boss chest at camp instead; miniboss stages drop the big one).
 const BONUS_CHEST_EVERY := 5
 
 
@@ -192,7 +236,7 @@ static func is_bonus_chest_stage(stage: int) -> bool:
 
 
 static func bonus_chest_gems(stage: int) -> int:
-	return 3 + int(stage / 10)
+	return 3 + int(stage / 10) + (MINIBOSS_CHEST_BONUS if is_miniboss_stage(stage) else 0)
 
 
 static func band_for_stage(stage: int) -> int:

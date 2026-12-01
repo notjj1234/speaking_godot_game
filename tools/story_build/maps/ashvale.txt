@@ -1,0 +1,47 @@
+name: Ashvale
+region: Ashvale
+music: story_road
+enter: ashvale_enter
+tint: 1.0 0.88 0.75
+legend:
+h = cottage
+b = cottage_blue
+T = tower
+M = market_sq on_dirt
+O = oak
+w = pond
+L = lantern
+entities:
+spawn 16 18
+marker SouthGate 16 18
+npc Judge 16 5 judge judge
+npc Witness 6 12 witness witness ifnot=witness_found
+npc Corrin 20 9 corrin corrin ifnot=champion_beaten
+interact AshFire 13 15 rest Rest prop=campfire block=24x14
+monster 24 12 raiders
+monster 7 17 raiders
+monster 26 7 champion persist=champion flag=champion_called after=champion_after
+exit ExitSouth 16 19 2 1 res://story/levels/hamlet.tscn NorthGate
+map:
+################################
+#..............................#
+#..............................#
+#..hh...bb......:.....TT...hh..#
+#...............:..............#
+#...............:..............#
+#...........MM..:.MM...........#
+#.........L.....:....L.........#
+#.O.............:............O.#
+#...............:..............#
+#...:::::::::::::::::::::::::..#
+#...............:..............#
+#...............:..............#
+#.......ww......:..............#
+#...............:..............#
+#..bb...........:........hh....#
+#...............:..............#
+#.........O.....:..............#
+#...............:....O.........#
+#...............:..............#
+################################
+################################

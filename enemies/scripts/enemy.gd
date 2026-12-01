@@ -88,6 +88,11 @@ var _boss_sheet: String = ""
 var _boss_tune: Dictionary = {}
 var _boss_adds: int = 0
 var _boss_ranged: Dictionary = {}
+## Minibosses (HordeCurve.MINIBOSSES): a boss profile with its own phase count,
+## challenge bands and a signature move at EnemyStateMachine/Signature.
+var miniboss: bool = false
+var _boss_bands: Array = []
+var _signature: StringName = &""
 ## Bosses: the body's room around props when pathing, and how often the path
 ## is recomputed while the straight line to the player is blocked.
 const BOSS_CLEARANCE := 16.0
@@ -442,6 +447,10 @@ func _make_relentless() -> void:
 		ranged.name = "Ranged"
 		ranged.configure(_boss_ranged)
 		state_machine.add_child(ranged)
+	var signature := MinibossSignatures.make(_signature)
+	if signature:
+		signature.name = "Signature"
+		state_machine.add_child(signature)
 
 
 func _boss_entrance() -> void:
@@ -508,8 +517,11 @@ func make_training_target() -> void:
 ## Turns this enemy into a boss. Call before add_child: _ready copies hp into
 ## max_hp, which is one phase bar.
 func make_boss(profile: Dictionary, phase_hp: int) -> void:
-	boss_phases = HordeCurve.BOSS_PHASES
+	boss_phases = maxi(1, int(profile.get("phases", HordeCurve.BOSS_PHASES)))
 	boss_phase = 0
+	_boss_bands = profile.get("bands", [])
+	_signature = StringName(profile.get("signature", &""))
+	miniboss = profile.has("signature")
 	hp = maxi(phase_hp, 1)
 	boss_name = str(profile.get("name", "Boss"))
 	_boss_sheet = str(profile.get("sheet", ""))
@@ -565,6 +577,18 @@ func is_boss() -> bool:
 	return boss_phases > 0
 
 
+## A midpoint lieutenant (also is_boss()): no camp exit, no boss weapon drop.
+func is_miniboss() -> bool:
+	return is_boss() and miniboss
+
+
+## Word band for this phase's challenge: the profile's "bands", else the boss table.
+func _phase_band() -> int:
+	if not _boss_bands.is_empty():
+		return int(_boss_bands[clampi(boss_phase, 0, _boss_bands.size() - 1)])
+	return HordeCurve.boss_phase_band(boss_phase)
+
+
 func _advance_boss_phase() -> void:
 	boss_phase += 1
 	hp = max_hp
@@ -587,6 +611,9 @@ func _advance_boss_phase() -> void:
 	var ranged := get_node_or_null("EnemyStateMachine/Ranged") as BossRangedAttack
 	if ranged:
 		ranged.reset()
+	var signature := get_node_or_null("EnemyStateMachine/Signature") as MinibossSignature
+	if signature:
+		signature.on_phase(boss_phase)
 	if _boss_adds > 0:
 		splits_on_destroy = true
 		split_count = _boss_adds
@@ -663,7 +690,7 @@ func _take_damage(hurt_box: HurtBox) -> void:
 			var challenge: String
 			var stage := _horde_challenge_stage(word_tracker)
 			if stage > 0 and is_boss():
-				challenge = word_tracker.get_speech_challenge_for_stage(stage, HordeCurve.boss_phase_band(boss_phase))
+				challenge = word_tracker.get_speech_challenge_for_stage(stage, _phase_band())
 				print("✅ Boss phase ", boss_phase + 1, " challenge:", challenge)
 			elif stage > 0:
 				challenge = word_tracker.get_speech_challenge_for_stage(stage)

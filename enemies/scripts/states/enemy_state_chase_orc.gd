@@ -16,6 +16,12 @@ class_name EnemyStateChaseOrc extends EnemyStateChase
 @export var charge_max_duration: float = 0.9
 @export var stagger_duration: float = 0.9
 @export var charge_cooldown: float = 1.2
+## Miniboss Double Charge (SignatureDoubleCharge): extra charges chained after
+## the first, each after a short re-telegraph, then final_stagger (0 = the
+## normal stagger_duration). 0 follow-ups = the plain orc and the Warlord.
+@export var follow_up_charges: int = 0
+@export var follow_up_telegraph: float = 0.35
+@export var final_stagger: float = 0.0
 
 const TELEGRAPH_FLASH := Color(1.7, 1.15, 1.05)
 
@@ -26,6 +32,9 @@ var _phase_timer: float = 0.0
 var _cooldown: float = 0.0
 var _charge_dir: Vector2 = Vector2.ZERO
 var _flash_tween: Tween
+var _charges_left: int = 0
+## Charges started so far (tests read it).
+var charge_count: int = 0
 
 
 func enter() -> void:
@@ -60,6 +69,7 @@ func process(delta: float) -> EnemyState:
 			if _cooldown <= 0.0 and dist >= charge_min_range and dist <= charge_max_range and lined_up:
 				_phase = Phase.TELEGRAPH
 				_phase_timer = telegraph_duration
+				_charges_left = follow_up_charges
 				desired = Vector2.ZERO  # stop dead on the transition frame
 				_start_flash()
 		Phase.TELEGRAPH:
@@ -73,15 +83,23 @@ func process(delta: float) -> EnemyState:
 				_charge_dir = to_player.normalized()
 				_phase = Phase.CHARGE
 				_phase_timer = charge_max_duration
+				charge_count += 1
 		Phase.CHARGE:
 			_phase_timer -= delta
 			desired = _charge_dir * charge_speed
 			if enemy.set_direction(_charge_dir):
 				enemy.update_animation(anim_name)
 			if enemy.is_on_wall() or _phase_timer <= 0.0:
-				_phase = Phase.STAGGER
-				_phase_timer = stagger_duration
 				desired = Vector2.ZERO  # kill the charge momentum on the transition frame
+				if _charges_left > 0:
+					_charges_left -= 1
+					_phase = Phase.TELEGRAPH
+					_phase_timer = follow_up_telegraph
+					_start_flash()
+				else:
+					_phase = Phase.STAGGER
+					var chained := follow_up_charges > 0 and final_stagger > 0.0
+					_phase_timer = final_stagger if chained else stagger_duration
 		Phase.STAGGER:
 			_phase_timer -= delta
 			_shake()

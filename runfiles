@@ -19,7 +19,7 @@ python3 tools/web/play_in_browser.py --phone
 
 
 Developer mode: every speech challenge gets a typing box, so you type the
-answer instead of saying it. The plain commands above switch it back off.
+answer instead of saying it. The plain commands above switch it back o
 
 python3 tools/web/play_in_browser.py --dev
 

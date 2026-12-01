@@ -1,0 +1,64 @@
+name: NewDunmire
+region: New Dunmire
+music: story_hamlet
+enter: hamlet_enter
+tint: 0.95 0.9 0.78
+legend:
+O = oak
+Q = market_sq on_dirt
+f = kingdom_flag
+m = mud_pool
+entities:
+spawn 3 12
+marker WestGate 2 12
+marker Square 16 15
+marker NorthGate 16 2
+marker SouthGate 16 20
+marker EastGate 31 12
+building well 13 9
+building houses 6 5
+building farm 6 16
+building market 21 6
+building school 27 6
+building wall 27 16
+building hall 21 16
+interact KingdomBoard 19 9 kingdom_board Plan prop=signpost badge=crown:Kingdom block=10x10
+interact HamletFire 12 13 hamlet_rest Rest prop=campfire badge=fire:Rest block=24x14
+interact Podium 16 17 podium Speak prop=podium block=56x20
+npc Oda 10 12 oda oda if=oda_here
+npc Builder 20 12 builder builder if=builder_here
+npc Ada 7 14 hamlet_ada ada if=settler_ada
+npc Baker 24 13 hamlet_baker baker if=settler_baker
+npc Elder 14 7 elder elder if=council_time
+npc Envoy 19 7 envoy envoy if=council_time
+npc Sable 23 11 sable sable if=sable_here
+monster 22 19 flood_crown persist=floodcrown flag=flood_coming after=floodcrown_after
+exit ExitWest 1 11 1 2 res://story/levels/whisperwood.tscn EastGate
+exit ExitNorth 16 1 2 1 res://story/levels/ashvale.tscn SouthGate gate=ashvale_open hint=The_road_to_Ashvale._Not_yet.
+exit ExitSouth 16 21 2 1 res://story/levels/old_bridge.tscn NorthGate gate=bridge_open hint=The_old_bridge_road._Not_yet.
+exit ExitEast 32 11 1 2 res://story/levels/varl_pass.tscn WestGate gate=pass_open hint=The_east_pass_is_closed.
+map:
+##################################
+#...............::...............#
+#...............::...............#
+#.O.............::.............O.#
+#...............::...............#
+#...............::...............#
+#...............::...............#
+#...............::...............#
+#...............::...............#
+#.........f.....::.....f.........#
+#...............::...............#
+#::::::::::::::::::::::::::::::::#
+#::::::::::::::::::::::::::::::::#
+#..............QQQQ..............#
+#...............::...............#
+#...............::...............#
+#...............::...............#
+#...............::...............#
+#...............::..mm...........#
+#.O.............::...............#
+#.......O.......::.............O.#
+#...............::.......O.......#
+##################################
+##################################
