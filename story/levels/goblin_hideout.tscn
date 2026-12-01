@@ -29,6 +29,8 @@ offer_look_screen = false
 level_music = &"story_road"
 enter_script = "hideout_enter"
 region_name = "Goblin Hideout"
+default_panel = "hideout"
+battle_backdrop = "hideout"
 metadata/generated_from = "tools/story_build/maps/goblin_hideout.txt (build_story_maps.py) - edit the map, not this file"
 
 [node name="GrassBackground" parent="." instance=ExtResource("2_bg")]
@@ -173,6 +175,14 @@ hframes = 16
 vframes = 3
 frame = 12
 
+[node name="campfire_15_11" type="Sprite2D" parent="Decor"]
+position = Vector2(496, 368)
+texture = ExtResource("4_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 33
+
 [node name="PlayerSpawn" parent="." instance=ExtResource("6_spawn")]
 position = Vector2(336, 336)
 
@@ -191,15 +201,6 @@ after_script = "tollmaster_after"
 position = Vector2(176, 240)
 script = ExtResource("9_monster")
 encounter = "cutpurse"
-
-[node name="HideFire" type="Node2D" parent="."]
-position = Vector2(496, 368)
-script = ExtResource("10_interact")
-script_id = "rest"
-verb = "Rest"
-sheet = "res://props/Sprites/Props.png"
-frame = 33
-block_size = Vector2(24, 14)
 
 [node name="ExitOut" type="Area2D" parent="."]
 position = Vector2(336, 368)

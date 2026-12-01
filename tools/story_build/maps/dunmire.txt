@@ -4,6 +4,8 @@ music: story_village
 enter: dunmire_enter
 tint: 1.0 0.9 0.72
 look: true
+panel: dunmire
+backdrop: meadow
 legend:
 H = reed_hut
 W = well_dry
@@ -13,10 +15,11 @@ T = dead_tree
 d = dry_bush
 f = field
 e = fence
+F = campfire
 entities:
 spawn 10 8
 npc Hesk 7 7 hesk hesk
-npc Lyra 16 6 lyra bard
+npc Lyra 18 13 lyra bard ifnot=lyra_joined
 npc Tobin 21 13 tobin tobin
 npc Fenn 7 13 fenn fenn wander
 npc Pell 13 5 pell pell
@@ -28,6 +31,7 @@ monster 4 16 slime_one
 monster 9 16 slime_one
 exit ExitEast 28 9 1 2 res://story/levels/reedway.tscn WestGate gate=road_open hint=Lyra:_finish_your_work_first!
 marker EastGate 26 9
+marker ReedBed 5 15
 map:
 ##############################
 #............................#
@@ -41,7 +45,7 @@ map:
 #...:::::::::::::::::::::::::#
 #...:::::::::::::::::::::::::#
 #..............:......CC.....#
-#..........ff..:ff...........#
+#..........ff..:ffF..........#
 #...r..........:.............#
 #.r..r.....d........d.....T..#
 #..r....r.........T..........#

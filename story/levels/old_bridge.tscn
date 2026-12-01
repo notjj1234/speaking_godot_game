@@ -27,8 +27,10 @@ y_sort_enabled = true
 script = ExtResource("1_level")
 offer_look_screen = false
 level_music = &"story_forest"
-enter_script = ""
+enter_script = "bridge_enter"
 region_name = "The Old Bridge"
+default_panel = "old_bridge"
+battle_backdrop = "bridge"
 metadata/generated_from = "tools/story_build/maps/old_bridge.txt (build_story_maps.py) - edit the map, not this file"
 
 [node name="GrassBackground" parent="." instance=ExtResource("2_bg")]

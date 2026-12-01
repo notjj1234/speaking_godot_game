@@ -29,6 +29,8 @@ offer_look_screen = false
 level_music = &"story_road"
 enter_script = "reedway_enter"
 region_name = "The Reedway"
+default_panel = "reedway"
+battle_backdrop = "reeds"
 metadata/generated_from = "tools/story_build/maps/reedway.txt (build_story_maps.py) - edit the map, not this file"
 
 [node name="GrassBackground" parent="." instance=ExtResource("2_bg")]

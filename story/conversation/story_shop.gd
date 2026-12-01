@@ -6,15 +6,17 @@ extends RefCounted
 
 const APPLE := "res://items/apple.tres"
 const POTION := "res://items/potion.tres"
+const BREAD := "res://story/items/bread.tres"
+const CHEESE := "res://story/items/cheese.tres"
 
 const SHOPS := {
 	"tobin": {"greet": "What do you want? Show me with words!", "goods": [
 		{"word": "seed", "price": 3, "flag": "has_seed", "label": "Seeds"},
-		{"word": "bread", "price": 2, "item": APPLE, "label": "Bread (heals)"},
+		{"word": "bread", "price": 2, "item": BREAD, "label": "Bread (heals)"},
 	]},
 	"marla_food": {"greet": "Fresh food! Tell me what you want.", "goods": [
 		{"word": "apple", "price": 2, "item": APPLE, "label": "Apple"},
-		{"word": "cheese", "price": 3, "item": APPLE, "label": "Cheese (heals)"},
+		{"word": "cheese", "price": 3, "item": CHEESE, "label": "Cheese (heals)"},
 		{"word": "potion", "price": 5, "item": POTION, "label": "Potion"},
 	]},
 	"bram_cart": {"greet": "A cart? Ask me nicely.", "goods": [
@@ -26,7 +28,7 @@ const SHOPS := {
 	]},
 	"hamlet_store": {"greet": "Our own little store!", "goods": [
 		{"word": "potion", "price": 4, "item": POTION, "label": "Potion"},
-		{"word": "bread", "price": 1, "item": APPLE, "label": "Bread"},
+		{"word": "bread", "price": 1, "item": BREAD, "label": "Bread"},
 	]},
 }
 

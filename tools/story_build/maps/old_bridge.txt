@@ -1,8 +1,10 @@
 name: OldBridge
 region: The Old Bridge
 music: story_forest
-enter:
+enter: bridge_enter
 tint: 0.85 0.9 1.0
+panel: old_bridge
+backdrop: bridge
 legend:
 w = pond
 P = pine

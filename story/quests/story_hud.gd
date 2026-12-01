@@ -96,18 +96,23 @@ func _process(_delta: float) -> void:
 		refresh()
 
 
-## The guide arrow's target: the goal's node in this level, if any.
+## The guide arrow's target: the goal's node in this level, if any. A target
+## can list several names ("ExitHideout|Tollmaster"): the first one found in
+## this level wins, so a goal in the next level points at the way there.
 func _target():
 	if not visible:
 		return null
-	var name_ := StoryQuests.current_target()
-	if name_ == "":
+	var names := StoryQuests.current_target()
+	if names == "":
 		return null
 	var scene := get_tree().current_scene
 	if scene == null:
 		return null
-	var n := scene.find_child(name_, true, false)
-	return n if n is Node2D else null
+	for name_ in names.split("|", false):
+		var n := scene.find_child(name_, true, false)
+		if n is Node2D:
+			return n
+	return null
 
 
 func _open_log() -> void:

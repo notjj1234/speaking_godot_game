@@ -3,6 +3,8 @@ region: Ashvale
 music: story_road
 enter: ashvale_enter
 tint: 1.0 0.88 0.75
+panel: ashvale
+backdrop: ashvale
 legend:
 h = cottage
 b = cottage_blue

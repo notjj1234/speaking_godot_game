@@ -1,5 +1,6 @@
 ## A full-screen title card ("Chapter 1: The Road to Market"), faded in and
-## out over the paused world. Tap or wait to continue.
+## out over the paused world. Tap or wait to continue. With a picture id
+## (story/panels/bg_<id>.png) the chapter's scene shows, dimmed, behind it.
 class_name StoryCard
 extends CanvasLayer
 
@@ -8,10 +9,10 @@ const HOLD_SEC := 2.2
 var _done := false
 
 
-static func show_card(host: Node, text: String, sub: String = "") -> void:
+static func show_card(host: Node, text: String, sub: String = "", picture: String = "") -> void:
 	var card := StoryCard.new()
 	host.get_tree().root.add_child(card)
-	await card._play(text, sub)
+	await card._play(text, sub, picture)
 
 
 func _init() -> void:
@@ -19,12 +20,24 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
-func _play(text: String, sub: String) -> void:
+func _play(text: String, sub: String, picture: String = "") -> void:
 	add_to_group("story_card")
 	var bg := ColorRect.new()
 	bg.color = Color(0.05, 0.04, 0.03, 0.92)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	var path := StoryPanels.bg_path(picture) if picture != "" else ""
+	if path != "" and ResourceLoader.exists(path):
+		var pic := TextureRect.new()
+		pic.texture = load(path)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		pic.modulate = Color(0.55, 0.55, 0.6)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bg.add_child(pic)
+		bg.color = Color(0.05, 0.04, 0.03, 1.0)
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_CENTER)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER

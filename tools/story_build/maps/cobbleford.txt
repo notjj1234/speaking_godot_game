@@ -3,6 +3,8 @@ region: Cobbleford
 music: story_town
 enter: cobbleford_enter
 tint: 1.0 1.0 1.0
+panel: cobbleford
+backdrop: town
 legend:
 M = market_sq on_dirt
 h = cottage
@@ -20,8 +22,8 @@ npc Guard 4 12 guard guard
 npc Marla 12 9 marla marla
 npc Bram 8 13 bram bram
 npc Clerk 25 6 clerk clerk
-npc Baker 10 6 baker baker
-npc Ada 23 13 ada ada wander
+npc Baker 10 6 baker baker ifnot=settler_baker
+npc Ada 23 13 ada ada wander ifnot=settler_ada
 npc Dyer 22 9 dyer dyer
 interact Inn 30 5 inn_rest Rest block=0x0 badge=rest:Inn
 exit ExitWest 1 10 1 2 res://story/levels/reedway.tscn EastGate

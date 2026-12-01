@@ -5,6 +5,9 @@ extends Node
 ## - every word, quest, encounter and NPC script referenced exists
 ## - the Prologue and Chapter 1 can be played start to finish through the
 ##   real StoryConversation (speech answered through STTManager)
+## - story overhaul: every talk shows a picture (scene panel) that hides
+##   while a speech card is open; every named picture has art; leaving a
+##   talk early still applies its progress
 
 const FakeStt := preload("res://tools/tests/fake_stt_provider.gd")
 const FORBIDDEN := ["EndlessHorde", "Training", "Camp"]
@@ -14,6 +17,9 @@ var failures := 0
 var _picks := 0
 ## Buildings the driver orders when the Kingdom board opens.
 var _builds: Array = []
+## Frames where a talk was open without a picture / a picture showed over a speech card.
+var _no_picture := 0
+var _picture_over_speech := 0
 
 
 func _check(name: String, cond: bool, detail: String = "") -> void:
@@ -49,6 +55,7 @@ func _run() -> void:
 	_test_scripts_compile()
 	_test_levels()
 	_test_data_refs()
+	_test_old_save_mapping()
 	var fake := FakeStt.new()
 	STTManager.add_child(fake)
 	STTManager.provider = fake
@@ -106,6 +113,10 @@ func _walk_beats(beats: Array, words: Dictionary, quests: Dictionary, scripts: D
 			quests[str(b.step[0])] = true
 		if b.has("goto"):
 			scripts[str(b.goto)] = true
+		if b.has("panel"):
+			_panel_refs[str(b.panel)] = true
+		if b.has("card_panel"):
+			_bg_refs[str(b.card_panel)] = true
 		for k in ["pass", "fail", "then", "else", "won", "lost", "tier2"]:
 			if b.get(k) is Array:
 				_walk_beats(b[k], words, quests, scripts)
@@ -114,6 +125,10 @@ func _walk_beats(beats: Array, words: Dictionary, quests: Dictionary, scripts: D
 				if opt.has("word"):
 					words[str(opt.word)] = true
 				_walk_beats(opt.get("then", []), words, quests, scripts)
+
+
+var _panel_refs := {}
+var _bg_refs := {}
 
 
 func _test_data_refs() -> void:
@@ -171,6 +186,50 @@ func _test_data_refs() -> void:
 		if not StoryWords.has(str(StoryKingdom.BUILDINGS[b].word)):
 			bad_k.append(StoryKingdom.BUILDINGS[b].word)
 	_check("every kingdom order phrase exists", bad_k.is_empty(), str(bad_k))
+	var bad_p: Array = _panel_refs.keys().filter(func(p): return not StoryPanels.has_panel(str(p)))
+	_check("every named picture exists", bad_p.is_empty(), str(bad_p))
+	var bgs := _bg_refs.duplicate()
+	for id in StoryPanels.PANELS:
+		bgs[str(StoryPanels.PANELS[id].bg)] = true
+	var bad_level: Array = []
+	for path in _files("res://story/levels", ".tscn"):
+		var inst = (load(path) as PackedScene).instantiate()
+		var pic := str(inst.get("default_panel"))
+		if pic == "":
+			bad_level.append(path)
+		else:
+			bgs[pic] = true
+		var biome := str(inst.get("battle_backdrop"))
+		if biome == "" or not ResourceLoader.exists(StoryPanels.battle_path(biome)):
+			bad_level.append(path + " backdrop " + biome)
+		inst.free()
+	_check("every level has a picture and a battle backdrop", bad_level.is_empty(), str(bad_level))
+	var missing_art: Array = bgs.keys().filter(func(b): return not ResourceLoader.exists(StoryPanels.bg_path(str(b))))
+	_check("every picture has art", missing_art.is_empty(), str(missing_art))
+	var bad_actor: Array = []
+	for id in StoryPanels.PANELS:
+		for a in StoryPanels.PANELS[id].actors:
+			var who := str(a.who)
+			if who.begins_with("m:"):
+				if not StoryMonsters.MONSTERS.has(who.substr(2)):
+					bad_actor.append(who)
+			elif who != "hero" and not ResourceLoader.exists("res://story/npcs/%s.tres" % who):
+				bad_actor.append(who)
+	_check("every picture's characters exist", bad_actor.is_empty(), str(bad_actor))
+
+
+## Saves from before the story overhaul keep working (StoryState._migrate_overhaul).
+func _test_old_save_mapping() -> void:
+	StoryState.apply({"quests": {"p_dream": 3, "p_slimes": -1}, "party": [{"id": "lyra"}], "flags": {}})
+	_check("old save: selling to Tobin maps to the new trade step", StoryQuests.step("p_dream") == 6
+		and StoryWorld.flag("lyra_joined") and StoryWorld.flag("met_lyra"), str(StoryState.quests))
+	StoryState.apply({"quests": {"p_dream": 1}, "flags": {}})
+	_check("old save: 'go to the well' maps to meeting the bard", StoryQuests.step("p_dream") == 2)
+	StoryState.apply({"quests": {"p_dream": -1, "c3_plot": 0}, "flags": {}})
+	_check("old save: Tam is there for chapter 3", StoryWorld.flag("builder_here"))
+	StoryState.apply({"quests": {"p_dream": 4}, "flags": {"story_v2": true}})
+	_check("new saves are never mapped twice", StoryQuests.step("p_dream") == 4)
+	StoryState.reset()
 
 
 # --- play-through ----------------------------------------------------------------
@@ -192,7 +251,11 @@ func _drive(limit: float = 40.0) -> bool:
 			if get_tree().get_nodes_in_group("story_card").is_empty():
 				return true
 			continue
+		if DialogSystem.is_open and (conv.scene_panel == null or conv.scene_panel._bg.texture == null):
+			_no_picture += 1
 		if conv.runner and conv.runner.is_busy():
+			if conv.scene_panel and conv.scene_panel.is_shown():
+				_picture_over_speech += 1
 			if conv.runner.is_active() and conv.runner.panel and not conv.runner._in_flight:
 				STTManager.listening_completed.emit(conv.runner.target)
 				await _frames(4)
@@ -268,19 +331,29 @@ func _test_playthrough() -> void:
 		and get_tree().current_scene.name == "Dunmire" and not LevelManager.is_loading))
 	await _frames(10)
 	_check("arrival scene plays", await _drive())
+	_check("arrival shows the dawn picture", _conv().panels_shown.has("p_dawn"), str(_conv().panels_shown))
 	_check("main quest started", StoryQuests.step("p_dream") == 0, str(StoryState.quests))
-	_check("HUD shows the goal", get_tree().current_scene.hud != null and StoryQuests.current_goal() == "Talk to Hesk")
+	_check("HUD shows the goal", get_tree().current_scene.hud != null and StoryQuests.current_goal() == "Talk to Grandma Hesk")
 	await _talk("Hesk")
-	_check("Hesk sends you to the well", StoryQuests.step("p_dream") == 1)
+	_check("Hesk gives the baskets", StoryQuests.step("p_dream") == 1 and int(StoryState.flags.get("baskets", 0)) == 3)
+	await _talk("Tobin")
+	_check("Tobin laughs: no words, no deal", StoryQuests.step("p_dream") == 2 and _conv().panels_shown.has("p_laugh"))
+	_check("the bard is nameless until met", StoryLines.npc("lyra").name == "The Bard")
 	await _talk("Lyra")
 	_check("Lyra teaches and joins", StoryParty.has_member("lyra") and StoryQuests.step("p_dream") == 3,
 		str(StoryState.quests))
 	_check("placement ran", StoryCurriculum.is_placed())
-	await _talk("Tobin")
-	_check("baskets sold, seeds bought", StoryWorld.flag("sold_baskets") and StoryWorld.flag("has_seed"))
-	_check("quest at bring seeds", StoryQuests.step("p_dream") == 4, str(StoryState.quests))
+	await _frames(2)
+	_check("Lyra leaves her spot once she joins", get_tree().current_scene.find_child("Lyra", true, false) == null)
 	await _talk("Fenn")
-	_check("Fenn gives the slime quest", StoryQuests.is_active("p_slimes"))
+	_check("Fenn: clear the reed bed", StoryQuests.is_active("p_slimes") and StoryQuests.step("p_dream") == 4)
+	_check("the arrow points at the reed bed", StoryQuests.current_target() == "ReedBed")
+	StoryWorld.after_battle("slime_one", "won")
+	StoryWorld.after_battle("slime_one", "won")
+	_check("two slimes clear the reeds", StoryQuests.step("p_slimes") == 1 and StoryQuests.step("p_dream") == 5)
+	await _talk("Fenn")
+	_check("Fenn thanks you: five baskets", StoryQuests.is_done("p_slimes") and StoryQuests.step("p_dream") == 6
+		and int(StoryState.flags.get("baskets", 0)) == 5)
 	await _talk("Pell")
 	var goat := get_tree().current_scene.find_child("Goat", true, false)
 	goat._in_range = true
@@ -290,13 +363,17 @@ func _test_playthrough() -> void:
 	_check("goat called home", StoryQuests.step("p_goat") == 1)
 	await _talk("Pell")
 	_check("goat quest done", StoryQuests.is_done("p_goat"))
+	await _talk("Tobin")
+	_check("baskets sold, seed bought", StoryWorld.flag("sold_baskets") and StoryWorld.flag("has_seed"))
+	_check("quest at bring the seed", StoryQuests.step("p_dream") == 7, str(StoryState.quests))
 	await _talk("Hesk")
-	_check("dream told", StoryQuests.step("p_dream") == 5)
+	_check("the dam is found, the dream told", StoryQuests.step("p_dream") == 8 and _conv().panels_shown.has("p_dry"))
 	var fire := get_tree().current_scene.find_child("RestFire", true, false)
 	fire._in_range = true
 	fire.player_interact()
 	await _frames(2)
 	await _drive()
+	_check("the village pools its baskets", StoryWorld.flag("baskets_pooled") and _conv().panels_shown.has("p_night"))
 	_check("prologue done -> chapter 1", StoryQuests.is_done("p_dream") and StoryState.chapter == 1
 		and StoryWorld.flag("road_open") and StoryQuests.is_active("c1_market"), str(StoryState.quests))
 	_check("rest saved the story", StoryState.is_started(SaveManager.read_saved_story()))
@@ -305,31 +382,51 @@ func _test_playthrough() -> void:
 	_check("to the Reedway", await _go("res://story/levels/reedway.tscn", "WestGate"))
 	_check("to Cobbleford", await _go("res://story/levels/cobbleford.tscn", "WestGate"))
 	_check("arrival sets the market step", StoryQuests.step("c1_market") == 1, str(StoryState.quests))
-	await _talk("Marla")
-	_check("baskets sold at market", StoryQuests.step("c1_market") == 2 and PlayerManager.bonfire_points >= 10,
-		"%s coins=%d" % [StoryState.quests, PlayerManager.bonfire_points])
+	# Leaving Marla at her first line still sells the baskets (the Leave flush).
+	var coins_before := PlayerManager.bonfire_points
+	var marla := get_tree().current_scene.find_child("Marla", true, false)
+	marla.player_interact()
+	await _frames(4)
+	_conv().leave()
+	await _frames(4)
+	_check("leaving a talk keeps its progress", StoryQuests.step("c1_market") == 2
+		and PlayerManager.bonfire_points == coins_before + 20,
+		"%s coins %d -> %d" % [StoryState.quests, coins_before, PlayerManager.bonfire_points])
+	_check("no talk is left open", not _conv().is_active() and not DialogSystem.is_open)
 	await _talk("Bram")
 	_check("cart bought", StoryWorld.flag("has_cart") and StoryQuests.step("c1_market") == 3, str(StoryState.flags))
-	await _talk("Clerk")
-	_check("clerk names the price", StoryQuests.step("c1_market") == 4 and StoryWorld.flag("robbery_pending"))
 	await _talk("Dyer")
 	_check("dyer quest", StoryQuests.is_done("c1_colors"))
+	await _talk("Baker")
+	await _talk("Ada")
+	await _talk("Baker")
+	_check("bread quest", StoryQuests.is_done("c1_bread"))
+	_check("side jobs pay for the deed", PlayerManager.bonfire_points >= 20, str(PlayerManager.bonfire_points))
+	await _talk("Clerk")
+	_check("deed bought", StoryWorld.flag("has_deed") and StoryWorld.flag("robbery_pending")
+		and StoryQuests.step("c1_market") == 4, "%s %s" % [StoryState.quests, StoryState.flags])
+	var purse := PlayerManager.bonfire_points
 	_check("back on the Reedway", await _go("res://story/levels/reedway.tscn", "EastGate"))
-	_check("robbed!", StoryWorld.flag("robbed") and PlayerManager.bonfire_points == 0)
+	_check("robbed of purse and deed!", StoryWorld.flag("robbed") and PlayerManager.bonfire_points == 0
+		and not StoryWorld.flag("has_deed") and int(StoryState.flags.get("stolen", -1)) == purse)
+	var arrow = get_tree().current_scene.hud._target()
+	_check("the arrow points at the hideout", arrow != null and arrow.name == "ExitHideout", str(arrow))
 	_check("into the hideout", await _go("res://story/levels/goblin_hideout.tscn", "Entry"))
 	_check("the Tollmaster is there", get_tree().current_scene.find_child("Tollmaster", true, false) != null)
 	# The boss fight itself is covered by test_story_battle; here: its aftermath.
 	StoryWorld.after_battle("tollmaster", "won")
 	await _run_script("tollmaster_after")
-	_check("purse back", PlayerManager.bonfire_points >= 20 and StoryQuests.step("c1_market") == 5)
-	_check("to Cobbleford again", await _go("res://story/levels/cobbleford.tscn", "WestGate"))
-	await _talk("Clerk")
-	_check("deed bought -> chapter 2", StoryWorld.flag("has_deed") and StoryState.chapter == 2
-		and StoryQuests.is_active("c2_scout"), str(StoryState.quests))
+	_check("exactly the purse back, plus a reward", PlayerManager.bonfire_points == purse + 10,
+		"%d vs %d" % [PlayerManager.bonfire_points, purse])
+	_check("deed back -> chapter 2", StoryWorld.flag("has_deed") and StoryState.chapter == 2
+		and StoryQuests.is_done("c1_market") and StoryQuests.is_active("c2_scout"), str(StoryState.quests))
 	_check("party kept", StoryParty.has_member("lyra"))
 	StoryParty.ensure_hero()
 	_check("hero HP mirrored to the hearts", PlayerManager.player.max_hp == int(StoryParty.member("hero").max_hp))
+	_check("to Cobbleford again", await _go("res://story/levels/cobbleford.tscn", "WestGate"))
 	await _chapters_2_to_6()
+	_check("every talk showed a picture", _no_picture == 0, "%d frames without" % _no_picture)
+	_check("pictures hide under speech cards", _picture_over_speech == 0, "%d frames over" % _picture_over_speech)
 
 
 func _boss(id: String, script_id: String) -> void:
@@ -342,8 +439,11 @@ func _boss(id: String, script_id: String) -> void:
 func _chapters_2_to_6() -> void:
 	# --- chapter 2
 	_check("into Whisperwood", await _go("res://story/levels/whisperwood.tscn", "WestGate"))
+	_check("lost in the woods", _conv().panels_shown.has("c2_lost"))
 	await _talk("Wren")
 	_check("Wren joins", StoryParty.has_member("wren") and StoryQuests.step("c2_scout") == 1)
+	await _frames(2)
+	_check("Wren leaves her spot", get_tree().current_scene.find_child("Wren", true, false) == null)
 	await _talk("Hermit")
 	_check("hermit gives the way", StoryQuests.step("c2_scout") == 2)
 	await _talk("Caravan")
@@ -355,11 +455,10 @@ func _chapters_2_to_6() -> void:
 	_check("to the hamlet", await _go("res://story/levels/hamlet.tscn", "WestGate"))
 	_check("kingdom founded", StoryKingdom.founded())
 	await _frames(3)
-	_check("Oda arrived", get_tree().current_scene.find_child("Oda", true, false) != null)
-	await _talk("Oda")
-	_check("Oda joins and settles", StoryParty.has_member("oda") and StoryKingdom.settlers().has("oda"))
+	_check("Oda is not here yet", get_tree().current_scene.find_child("Oda", true, false) == null)
 	await _talk("Builder")
-	_check("builder settles", StoryKingdom.settlers().size() == 2 and StoryQuests.step("c3_plot") == 1)
+	_check("Wren and Tam settle", StoryKingdom.settlers().size() == 2 and StoryQuests.step("c3_plot") == 1,
+		str(StoryKingdom.settlers()))
 	PlayerManager.bonfire_points += 100
 	_builds = ["well", "houses"]
 	var board := get_tree().current_scene.find_child("KingdomBoard", true, false)
@@ -371,9 +470,12 @@ func _chapters_2_to_6() -> void:
 	_check("the flood comes", StoryWorld.flag("flood_coming") and StoryQuests.step("c3_plot") == 2)
 	await _frames(3)
 	await _boss("floodcrown", "floodcrown_after")
+	_check("the flood brings Dunmire's people", StoryQuests.step("c3_plot") == 3 and StoryWorld.flag("oda_here"))
+	await _frames(3)
 	await _talk("Oda")
+	_check("Oda joins and settles", StoryParty.has_member("oda") and StoryKingdom.settlers().has("oda"))
 	_check("chapter 4 begins", StoryState.chapter == 4 and StoryWorld.flag("ashvale_open")
-		and StoryKingdom.settlers().size() == 4, str(StoryKingdom.settlers()))
+		and StoryKingdom.settlers().size() == 5, str(StoryKingdom.settlers()))
 	# --- chapter 4
 	_check("to Ashvale", await _go("res://story/levels/ashvale.tscn", "SouthGate"))
 	await _talk("Judge")

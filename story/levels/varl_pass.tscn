@@ -30,6 +30,8 @@ offer_look_screen = false
 level_music = &"story_boss"
 enter_script = "pass_enter"
 region_name = "The East Pass"
+default_panel = "varl_pass"
+battle_backdrop = "pass"
 metadata/generated_from = "tools/story_build/maps/varl_pass.txt (build_story_maps.py) - edit the map, not this file"
 
 [node name="GrassBackground" parent="." instance=ExtResource("2_bg")]

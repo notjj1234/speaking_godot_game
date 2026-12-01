@@ -220,6 +220,25 @@ Access these via `/root/NAME` (e.g. `/root/WordTracker`). `WordTracker` resolves
   action while the chips are up, or tap then say it. Tier sets power (`StoryCurriculum.TIER_POWER`); a failed
   phrase acts at 0.5. Talk ends a fight in peace; questions (chapter 2+) halve a hit. Overworld monsters are
   `StoryMonster`s (own small state machine, not `Enemy`).
+- **Story bible** (premise, cast motivations, the water through-line, chapter goals):
+  `docs/superpowers/specs/2026-12-01-story-overhaul-design.md`. Before Lyra is met (flag `met_lyra`) nobody speaks
+  the Common Word to the hero: narration and Vale-talk pictures only.
+- **Scene panels** (picture + text, JRPG style): every talk shows a `StoryScenePanel`
+  (`story/conversation/story_scene_panel.gd`, CanvasLayer 6, ignores input) above the DialogSystem bar, which stays
+  the text half. Background = a generated picture (`story/panels/bg_<id>.png`); characters are live on top (the hero
+  through `PlayerLook`, NPC sheets from `story/npcs/<id>.tres`, `m:<monster>`), so the hero always wears the
+  player's look. A beat names one with `{"panel": id}` (`StoryPanels.PANELS`, `story/data/story_panels.gd`);
+  otherwise the level's `default_panel` with the speaker and the hero (`StoryPanels.auto`). `pics` + `by` draw a
+  Vale-talk bubble over that character inside the picture (the old floating `StoryPictureBubble` is only the
+  fallback). It sits between the top inset and the bar (sized to the bar's tallest height in the talk) and fades out
+  while a speech card is open. `StoryCard` takes `card_panel` for a picture behind chapter titles; `BattleScreen`
+  uses the level's `battle_backdrop` (`story/panels/battle_<biome>.png`, tinted grass only as a fallback).
+- **Leaving a talk never loses progress**: `StoryConversation._end` first applies, silently, the state beats still
+  queued (`STATE_KEYS`; a waiting ask counts as passed, a choice as its first option; stops at battle / travel; never
+  rests). Put state beats first in a beat list anyway.
+- New beats: `setv` (flag values, e.g. baskets), `steal` / `refund` (the robbery returns exactly what was taken),
+  `note` (a toast). Quest targets may list names (`"ExitHideout|Tollmaster"`): the first one in the level gets the
+  arrow. `StoryState._migrate_overhaul` maps pre-overhaul saves once (flag `story_v2`).
 - **Talks**: beat scripts in `StoryLines` / `StoryLinesLater` (see the beat list in `story_conversation.gd`),
   quests in `StoryQuests`, shops in `StoryShop`, the kingdom in `StoryKingdom` + `KingdomScreen` (buildings ordered
   by voice) + `StoryBuilding` plots.
@@ -229,12 +248,16 @@ Access these via `/root/NAME` (e.g. `/root/WordTracker`). `WordTracker` resolves
   - `tools/story_build/build_story_maps.py` (maps in `tools/story_build/maps/*.txt`) → `story/levels/*.tscn` +
     `story/npcs/*.tres`; `render_story_maps.py` writes previews
   - `tools/story_build/build_story_bosses.py` → `story/monsters/*.png`
+  - `tools/story_build/build_story_panels.py` → `story/panels/bg_*.png` (256x144) + `battle_*.png` (256x256);
+    scenery only, from grass-01 tiles, Props / StoryProps cells and drawn set pieces (`--check`, `--preview DIR`).
+    Maps set `panel:` / `backdrop:` per level.
   - `tools/art/make_npcs.py` (story cast in `look_data.NPC_LOOKS`) → `npc/sprites/hero_style/` + `portraits/`
   - `tools/audio_build/build_music.py` `story_*` tracks
   - `tools/gen_phonemes.py --story` (adds keys only; needs gruut)
 - **Tests**: `tools/tests/test_story_save`, `test_story_speech`, `test_story_battle`, `test_story_world` (every
-  story script compiles, every data cross-reference resolves, and a scripted play-through runs from the Prologue to
-  the final speech).
+  story script compiles, every data cross-reference and picture resolves, old saves map, a scripted play-through runs
+  from the Prologue to the final speech with a picture on every talk, and Leave keeps progress), `test_story_panels`
+  (layout at 360x720 and 640x480, bubbles, fade under speech).
 
 ## Other quirks
 

@@ -44,6 +44,8 @@ var reward_coins := 0
 var reward_items: Array = []
 
 var _bg: TextureRect
+## Tests: the backdrop in use ("" = the tinted grass fallback).
+var backdrop_id := ""
 var _shade: ColorRect
 var _msg_panel: PanelContainer
 var _msg: Label
@@ -415,11 +417,22 @@ func finish(result: String) -> void:
 
 func _build_ui() -> void:
 	_bg = TextureRect.new()
-	if ResourceLoader.exists(BG_TILE):
-		_bg.texture = load(BG_TILE)
-	_bg.stretch_mode = TextureRect.STRETCH_TILE
+	# The level's generated backdrop (build_story_panels.py), cropped to fill
+	# the screen; the old tinted grass tile only when there is none.
+	var level := get_tree().current_scene
+	var biome := str(level.get("battle_backdrop")) if level and level.get("battle_backdrop") != null else ""
+	var backdrop := StoryPanels.battle_path(biome) if biome != "" else ""
+	if backdrop != "" and ResourceLoader.exists(backdrop):
+		_bg.texture = load(backdrop)
+		_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		backdrop_id = biome
+	else:
+		if ResourceLoader.exists(BG_TILE):
+			_bg.texture = load(BG_TILE)
+		_bg.stretch_mode = TextureRect.STRETCH_TILE
+		_bg.modulate = StoryChapters.battle_tint(StoryState.chapter)
 	_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_bg.modulate = StoryChapters.battle_tint(StoryState.chapter)
 	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_bg)

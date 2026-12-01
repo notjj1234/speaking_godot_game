@@ -32,6 +32,8 @@ offer_look_screen = false
 level_music = &"story_forest"
 enter_script = "whisperwood_enter"
 region_name = "Whisperwood"
+default_panel = "whisperwood"
+battle_backdrop = "forest"
 metadata/generated_from = "tools/story_build/maps/whisperwood.txt (build_story_maps.py) - edit the map, not this file"
 
 [node name="GrassBackground" parent="." instance=ExtResource("2_bg")]
@@ -430,6 +432,7 @@ position = Vector2(1200, 336)
 [node name="Wren" parent="." instance=ExtResource("12_npc_hero")]
 position = Vector2(144, 336)
 npc_resource = ExtResource("n_wren")
+metadata/story_ifnot = "wren_joined"
 
 [node name="Hermit" parent="." instance=ExtResource("12_npc_hero")]
 position = Vector2(688, 304)

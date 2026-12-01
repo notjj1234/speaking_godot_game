@@ -3,20 +3,28 @@
 ## the existing NPC.player_interact() works unchanged.
 ##
 ## A talk is a list of beats from StoryLines (picked by the NPC's id and the
-## story state). Beats:
-##   {"say": text, "pics": [icons]}     a line (Next chip); pics = picture bubble
+## story state). Every talk shows a picture (StoryScenePanel) above the text
+## bar: the level's picture with the speaker, unless a beat names one. Beats:
+##   {"say": text, "pics": [icons], "by": who}  a line (Next chip); pics = a
+##                                      Vale-talk bubble over `by` in the picture
 ##   {"pics": [icons]}                  Vale-talk: pictures only
+##   {"panel": id}                      the picture to show (StoryPanels)
 ##   {"ask": word, "min": t, "heading": h, "pass": [...], "fail": [...], "place": true}
 ##   {"choose": [{"label", "icon", "word"?, "then": [...]}], "say": prompt}
-##   {"set"/"unset": flag} {"quest": id} {"step": [id, n]} {"done": id}
-##   {"coins": n} {"item": path, "n": k} {"weapon": id} {"join": id}
+##   {"set"/"unset": flag} {"setv": {flag: value}} {"quest": id} {"step": [id, n]} {"done": id}
+##   {"coins": n} {"steal": true} {"refund": bonus} {"item": path, "n": k}
+##   {"weapon": id} {"join": id} {"note": text}
 ##   {"battle": encounter, "won": [...], "lost": [...]} {"shop": id}
-##   {"rest": true} {"save": true} {"chapter": n} {"card": text}
+##   {"rest": true} {"save": true} {"chapter": n} {"card": text, "card_panel": bg}
 ##   {"if": cond, "then": [...], "else": [...]} {"goto": script} {"end": true}
 ##   {"look": true} {"travel": [scene, marker]} {"kingdom": action, ...}
 ## cond: {"flag": f} {"not": f} {"coins": n} {"quest": [id, step]}
 ##       {"done": id} {"member": id} {"chapter": n} (>=), lists = all of them.
 ## "{title}" in text = the title the player chose ("friend" before).
+##
+## Leaving early (the Leave button) never loses progress: the state beats
+## still waiting in the talk are applied silently (_flush_state), so a quest
+## can't be stranded half way (the old softlocks).
 class_name StoryConversation
 extends Node
 
@@ -24,6 +32,10 @@ signal started(npc_id: String)
 signal ended
 
 const NEXT_ICON := "right"
+## Beat keys that change the story state (applied even when a talk is left).
+## Resting is left out: leaving a "Rest here?" talk must not rest.
+const STATE_KEYS := ["set", "unset", "setv", "quest", "step", "done", "coins", "steal", "refund",
+	"item", "weapon", "join", "chapter", "kingdom", "save"]
 
 var npc_id := ""
 var _portrait: Texture
@@ -35,10 +47,14 @@ var _ending := false
 var _suspended := false
 var _queue: Array = []
 var _choice_box: Dictionary = {}
+## The ask / choose beat waiting for the player (flushed if the talk is left).
+var _pending: Dictionary = {}
 var _bubble: StoryPictureBubble
+var scene_panel: StoryScenePanel
 var runner: StorySpeechRunner
-## Tests: the beat being shown and the last line.
+## Tests: the last line shown, and every picture shown in this session.
 var last_line := ""
+var panels_shown: Array = []
 
 
 func _ready() -> void:
@@ -59,12 +75,14 @@ func start(id: String, portrait: Texture, portrait_hframes: int, on_end: Callabl
 	_on_end = on_end
 	_active = true
 	_ending = false
+	_pending = {}
 	var data := StoryLines.npc(id)
 	var speaker := str(data.get("name", ""))
 	DialogSystem.show_conversation(speaker, _portrait, _hframes, _on_dialog_closed)
 	DialogSystem.set_purse(PlayerManager.bonfire_points, "")
 	started.emit(id)
 	_queue = StoryLines.beats_for(id).duplicate(true)
+	_open_panel()
 	_step()
 
 
@@ -75,6 +93,41 @@ func run_script(script_id: String, portrait: Texture = null, on_end: Callable = 
 
 func leave() -> void:
 	_end()
+
+
+# --- the picture ------------------------------------------------------------------
+
+## The level's own picture with the speaker, unless the talk's first beats
+## name one (then that one shows straight away, no flash of the default).
+func _open_panel() -> void:
+	if scene_panel == null:
+		scene_panel = StoryScenePanel.new()
+		add_child(scene_panel)
+	scene_panel.visible = true
+	for b in _queue:
+		if b is Dictionary and b.has("panel"):
+			_show_panel(str(b.panel))
+			return
+		if b is Dictionary and (b.has("say") or b.has("ask") or b.has("choose") or b.has("pics")):
+			break
+	var level := get_parent()
+	var bg := str(level.get("default_panel")) if level and level.get("default_panel") != null else ""
+	if bg == "":
+		bg = "dunmire"
+	_set_panel("auto:" + npc_id, StoryPanels.auto(bg, npc_id))
+
+
+func _show_panel(id: String) -> void:
+	if StoryPanels.has_panel(id):
+		_set_panel(id, StoryPanels.get_panel(id))
+
+
+func _set_panel(id: String, data: Dictionary) -> void:
+	if scene_panel == null:
+		return
+	if scene_panel.panel_id != id:
+		panels_shown.append(id)
+	scene_panel.show_panel(id, data)
 
 
 # --- the interpreter -------------------------------------------------------------
@@ -89,15 +142,15 @@ func _step() -> void:
 		_end()
 
 
-## Runs one beat; true when it waits for the player (Next, a choice, speech).
-func _do(beat: Dictionary) -> bool:
-	if beat.has("if"):
-		_prepend(beat.get("then", []) if StoryLines.check(beat["if"]) else beat.get("else", []))
-		return false
+## The beat's story-state changes (shared by the talk and the Leave flush).
+func _apply_state(beat: Dictionary) -> void:
 	if beat.has("set"):
 		StoryState.flags[str(beat.set)] = true
 	if beat.has("unset"):
 		StoryState.flags.erase(str(beat.unset))
+	if beat.has("setv"):
+		for k in beat.setv:
+			StoryState.flags[str(k)] = beat.setv[k]
 	if beat.has("quest"):
 		StoryQuests.start(str(beat.quest))
 	if beat.has("step"):
@@ -107,9 +160,20 @@ func _do(beat: Dictionary) -> bool:
 			_toast("Quest done: %s" % StoryQuests.title(str(beat.done)), true)
 	if beat.has("coins"):
 		PlayerManager.bonfire_points = maxi(0, PlayerManager.bonfire_points + int(beat.coins))
-		DialogSystem.set_purse(PlayerManager.bonfire_points, "")
+		_purse()
 		if int(beat.coins) > 0:
 			_toast("+%d coins" % int(beat.coins), true)
+	if beat.has("steal"):
+		# The purse is taken: remembered, so winning it back returns exactly it.
+		StoryState.flags["stolen"] = int(StoryState.flags.get("stolen", 0)) + PlayerManager.bonfire_points
+		PlayerManager.bonfire_points = 0
+		_purse()
+	if beat.has("refund"):
+		var back := int(StoryState.flags.get("stolen", 0)) + int(beat.refund)
+		StoryState.flags.erase("stolen")
+		PlayerManager.bonfire_points += back
+		_purse()
+		_toast("+%d coins" % back, true)
 	if beat.has("item"):
 		var item: ItemData = load(str(beat.item))
 		for i in int(beat.get("n", 1)):
@@ -133,6 +197,18 @@ func _do(beat: Dictionary) -> bool:
 		SaveManager.save_game()
 	if beat.has("save"):
 		SaveManager.save_game()
+
+
+## Runs one beat; true when it waits for the player (Next, a choice, speech).
+func _do(beat: Dictionary) -> bool:
+	if beat.has("if"):
+		_prepend(beat.get("then", []) if StoryLines.check(beat["if"]) else beat.get("else", []))
+		return false
+	if beat.has("panel"):
+		_show_panel(str(beat.panel))
+	_apply_state(beat)
+	if beat.has("note"):
+		_toast(_fill(str(beat.note)), true)
 	if beat.has("goto"):
 		_queue = StoryLines.beats_for(str(beat.goto)).duplicate(true)
 		return false
@@ -140,12 +216,15 @@ func _do(beat: Dictionary) -> bool:
 		_queue.clear()
 		return false
 	if beat.has("card"):
-		await StoryCard.show_card(self, _fill(str(beat.card)))
+		if scene_panel:
+			scene_panel.visible = false
+		await StoryCard.show_card(self, _fill(str(beat.card)), "", str(beat.get("card_panel", "")))
+		if scene_panel and _active:
+			scene_panel.visible = true
 	if beat.has("look"):
-		_suspended = true
-		DialogSystem.close()
+		_suspend(true)
 		await LookScreen.open(get_tree().current_scene, false).closed
-		_suspended = false
+		_suspend(false)
 		_reopen()
 		return false
 	if beat.has("travel"):
@@ -154,10 +233,9 @@ func _do(beat: Dictionary) -> bool:
 		StorySession.travel(str(beat.travel[0]), str(beat.travel[1]) if beat.travel.size() > 1 else "")
 		return true
 	if beat.has("kingdom_screen"):
-		_suspended = true
-		DialogSystem.close()
+		_suspend(true)
 		await KingdomScreen.open(get_tree()).closed
-		_suspended = false
+		_suspend(false)
 		_reopen()
 		return false
 	if beat.has("review"):
@@ -177,19 +255,21 @@ func _do(beat: Dictionary) -> bool:
 		return false
 	if beat.has("buy"):
 		var r := StoryShop.buy(str(beat.buy), str(beat.good), int(StoryState.flags.get("_last_tier", 0)))
-		DialogSystem.set_purse(PlayerManager.bonfire_points, "")
+		_purse()
 		_cue(&"purchase" if bool(r.ok) else &"error")
-		_line(str(r.say), [str(beat.good)] if bool(r.ok) else ["coin"])
+		_line(str(r.say), [str(beat.good)] if bool(r.ok) else ["coin"], "")
 		# Back to the shop's goods after the line.
 		_prepend(StoryShop.beats(str(beat.buy)))
 		return true
 	if beat.has("ask"):
+		_pending = beat
 		return await _ask(beat)
 	if beat.has("choose"):
+		_pending = beat
 		_choose(beat)
 		return true
 	if beat.has("say") or beat.has("pics"):
-		_line(str(beat.get("say", "...")), beat.get("pics", []))
+		_line(str(beat.get("say", "...")), beat.get("pics", []), str(beat.get("by", "")))
 		return true
 	return false
 
@@ -200,17 +280,17 @@ func _prepend(beats: Array) -> void:
 	_queue = b
 
 
-func _line(text: String, pics: Array) -> void:
+func _line(text: String, pics: Array, by: String) -> void:
 	last_line = _fill(text)
 	DialogSystem.set_conversation_line(last_line)
-	_show_pics(pics)
+	_show_pics(pics, by)
 	DialogSystem.set_choices([{"id": "next", "label": "Next", "icon": StoryWords.icon(NEXT_ICON)}], _on_next)
 
 
 func _on_next(_id: String) -> void:
 	if not _active or (runner and runner.is_busy()):
 		return
-	_show_pics([])
+	_show_pics([], "")
 	_step()
 
 
@@ -219,7 +299,7 @@ func _choose(beat: Dictionary) -> void:
 	if beat.has("say"):
 		last_line = _fill(str(beat.say))
 		DialogSystem.set_conversation_line(last_line)
-	_show_pics(beat.get("pics", []))
+	_show_pics(beat.get("pics", []), str(beat.get("by", "")))
 	var chips: Array = []
 	_choice_box = {}
 	var i := 0
@@ -240,7 +320,7 @@ func _on_choice(id: String) -> void:
 		return
 	var opt: Dictionary = _choice_box[id]
 	_choice_box = {}
-	_show_pics([])
+	_show_pics([], "")
 	if opt.has("word") and StoryWords.has(str(opt.word)):
 		DialogSystem.set_choices([], Callable())
 		var res := await _speak(str(opt.word), int(opt.get("min", StoryChapters.min_tier(StoryState.chapter))),
@@ -252,6 +332,7 @@ func _on_choice(id: String) -> void:
 			_step()
 			return
 		StoryState.flags["_last_tier"] = int(res.get("tier", 0))
+	_pending = {}
 	_prepend(opt.get("then", []))
 	_step()
 
@@ -261,6 +342,7 @@ var _last_choose_beat: Dictionary = {}
 
 func _ask(beat: Dictionary) -> bool:
 	DialogSystem.set_choices([], Callable())
+	_show_pics([], "")
 	if beat.has("say"):
 		last_line = _fill(str(beat.say))
 		DialogSystem.set_conversation_line(last_line)
@@ -268,6 +350,7 @@ func _ask(beat: Dictionary) -> bool:
 	var res := await _speak(str(beat.ask), min_tier, str(beat.get("heading", "Say it!")), false, beat.get("vars", {}))
 	if not _active:
 		return true
+	_pending = {}
 	if bool(beat.get("place", false)) and bool(res.get("passed", false)) and not bool(res.get("by_tile", false)):
 		StoryCurriculum.place(int(res.get("tier", 0)))
 	StoryState.flags["_last_tier"] = int(res.get("tier", 0))
@@ -297,16 +380,16 @@ func _speak(word: String, min_tier: int, heading: String, cancellable: bool, var
 
 
 func _battle(beat: Dictionary) -> bool:
-	_suspended = true
-	DialogSystem.close()
+	_suspend(true)
 	var battle := BattleScreen.start(self, str(beat.battle))
 	var outcome: String = await battle.finished
-	_suspended = false
+	_suspend(false)
 	StoryWorld.after_battle(str(beat.battle), outcome)
 	if outcome == "lost":
 		var lost: Array = beat.get("lost", [])
 		if lost.is_empty():
 			_active = false
+			_free_panel()
 			StorySession.respawn_at_rest()
 			return true
 		_reopen()
@@ -317,16 +400,30 @@ func _battle(beat: Dictionary) -> bool:
 	return false
 
 
+## A battle, the look screen or the kingdom board takes over the screen.
+func _suspend(on: bool) -> void:
+	_suspended = on
+	if on:
+		DialogSystem.close()
+	if scene_panel:
+		scene_panel.visible = not on
+
+
 ## After a battle or the look screen the dialog bar comes back.
 func _reopen() -> void:
 	if not _active:
 		return
 	var data := StoryLines.npc(npc_id)
 	DialogSystem.show_conversation(str(data.get("name", "")), _portrait, _hframes, _on_dialog_closed)
-	DialogSystem.set_purse(PlayerManager.bonfire_points, "")
+	_purse()
 
 
-func _show_pics(pics: Array) -> void:
+func _show_pics(pics: Array, by: String) -> void:
+	# Pictures go in a bubble inside the scene picture; the old floating row
+	# is only the fallback when there is no picture.
+	if scene_panel and scene_panel.bg_id != "":
+		scene_panel.set_bubble(pics, by)
+		return
 	if pics.is_empty():
 		if _bubble:
 			_bubble.queue_free()
@@ -336,6 +433,11 @@ func _show_pics(pics: Array) -> void:
 		_bubble = StoryPictureBubble.new()
 		add_child(_bubble)
 	_bubble.show_icons(pics)
+
+
+func _purse() -> void:
+	if DialogSystem.is_open:
+		DialogSystem.set_purse(PlayerManager.bonfire_points, "")
 
 
 func _cue(cue: StringName) -> void:
@@ -362,13 +464,73 @@ func _on_dialog_closed() -> void:
 	_end()
 
 
+## Leaving early: whatever the rest of the talk would have changed still
+## happens (flags, quest steps, coins, joins, chapters, saves), silently.
+## An ask or choice that was waiting counts as passed / its first option.
+## Battles and travel can't happen silently, so the flush stops there.
+func _flush_state() -> void:
+	var rest: Array = []
+	if not _pending.is_empty():
+		if _pending.has("ask"):
+			rest.append_array(_pending.get("pass", []))
+		elif _pending.has("choose") and not (_pending.choose as Array).is_empty():
+			for opt in _pending.choose:
+				if not opt.has("if") or StoryLines.check(opt["if"]):
+					rest.append_array(opt.get("then", []))
+					break
+	_pending = {}
+	rest.append_array(_queue)
+	_queue = []
+	var guard := 0
+	while not rest.is_empty() and guard < 500:
+		guard += 1
+		var b = rest.pop_front()
+		if not (b is Dictionary):
+			continue
+		if b.has("battle") or b.has("travel") or b.has("end"):
+			break
+		if b.has("if"):
+			var branch: Array = b.get("then", []) if StoryLines.check(b["if"]) else b.get("else", [])
+			rest = branch.duplicate(true) + rest
+			continue
+		if b.has("goto"):
+			rest = StoryLines.beats_for(str(b.goto)).duplicate(true)
+			continue
+		if b.has("ask"):
+			rest = (b.get("pass", []) as Array).duplicate(true) + rest
+			continue
+		if b.has("choose"):
+			for opt in b.choose:
+				if not opt.has("if") or StoryLines.check(opt["if"]):
+					rest = (opt.get("then", []) as Array).duplicate(true) + rest
+					break
+			continue
+		var touches := false
+		for k in STATE_KEYS:
+			if b.has(k):
+				touches = true
+				break
+		if touches:
+			_apply_state(b)
+
+
+func _free_panel() -> void:
+	if scene_panel:
+		scene_panel.queue_free()
+		scene_panel = null
+
+
 func _end() -> void:
 	if not _active:
 		return
 	_active = false
 	_ending = true
-	_queue.clear()
-	_show_pics([])
+	_flush_state()
+	_show_pics([], "")
+	_free_panel()
+	if _bubble:
+		_bubble.queue_free()
+		_bubble = null
 	if runner:
 		runner.queue_free()
 		runner = null

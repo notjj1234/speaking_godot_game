@@ -3,6 +3,8 @@ region: The Reedway
 music: story_road
 enter: reedway_enter
 tint: 1.0 0.97 0.85
+panel: reedway
+backdrop: reeds
 legend:
 O = oak
 r = reeds

@@ -21,6 +21,8 @@ Map file:
     enter: dunmire_enter          StoryLines script run on arrival ("" = none)
     tint: 0.95 0.82 0.6           ground modulate
     look: true                    offer the look screen on first visit
+    panel: dunmire                talk picture (story/panels/bg_<panel>.png, build_story_panels.py)
+    backdrop: meadow              battle backdrop (story/panels/battle_<backdrop>.png)
     legend:
     H = reed_hut                  a prop from Props.png or StoryProps.png
     p = stones on_dirt            "on_dirt": the cell underneath is dirt
@@ -68,7 +70,8 @@ def fmt(v):
 
 def parse(path):
     m = {"id": os.path.splitext(os.path.basename(path))[0], "legend": {}, "grid": [], "entities": [],
-         "music": "meadow", "enter": "", "region": "", "tint": "1 1 1", "look": "false"}
+         "music": "meadow", "enter": "", "region": "", "tint": "1 1 1", "look": "false",
+         "panel": "", "backdrop": ""}
     mode = None
     for raw in open(path, encoding="utf-8"):
         line = raw.rstrip("\n")
@@ -323,6 +326,8 @@ def scene_text(m, lay, ents):
               f'offer_look_screen = {"true" if m["look"] == "true" else "false"}',
               f'level_music = &"{m["music"]}"', f'enter_script = "{m["enter"]}"',
               f'region_name = "{m.get("region", root)}"',
+              *([f'default_panel = "{m["panel"]}"'] if m["panel"] else []),
+              *([f'battle_backdrop = "{m["backdrop"]}"'] if m["backdrop"] else []),
               f'metadata/generated_from = "tools/story_build/maps/{m["id"]}.txt (build_story_maps.py) - edit the map, not this file"', "",
               '[node name="GrassBackground" parent="." instance=ExtResource("2_bg")]', f"modulate = Color({tint}, 1)", "",
               '[node name="Ground" parent="." instance=ExtResource("3_ground")]', f"modulate = Color({tint}, 1)",

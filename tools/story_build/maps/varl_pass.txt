@@ -3,6 +3,8 @@ region: The East Pass
 music: story_boss
 enter: pass_enter
 tint: 0.8 0.8 0.9
+panel: varl_pass
+backdrop: pass
 legend:
 T = tent
 c = crates

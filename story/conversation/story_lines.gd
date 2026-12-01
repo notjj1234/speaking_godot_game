@@ -1,6 +1,7 @@
-## Story mode's talks, as data (docs/story_mode/PLAN.md §1). ASCII only (the
-## pixel font). Prologue and chapter 1 lines stay <= 8 words; villagers of
-## Dunmire speak "Vale-talk" (pictures only), the Common Word is English.
+## Story mode's talks, as data (docs/story_mode/PLAN.md §1, story bible in
+## docs/superpowers/specs/2026-12-01-story-overhaul-design.md). ASCII only
+## (the pixel font). Prologue and chapter 1 lines stay <= 8 words; villagers
+## of Dunmire speak "Vale-talk" (pictures only), the Common Word is English.
 ## The hero is never named or gendered: "you", "friend", or {title}.
 ##
 ## SCRIPTS[id] = [{"if": cond, "beats": [...]}, ..., {"beats": [...]}]: the
@@ -19,128 +20,189 @@ const NAMES := {
 
 const SCRIPTS := {
 	# ===================================================================
-	# PROLOGUE - Dunmire
+	# PROLOGUE - Dunmire. Goal: seed for Grandma Hesk's field.
+	# Before Lyra is met nobody speaks the Common Word with you: narration
+	# and Vale-talk pictures only (flag met_lyra).
 	# ===================================================================
 	"dunmire_enter": [
 		{"if": {"not": "intro_done"}, "beats": [
-			{"card": "Prologue: Nothing but a Dream"},
-			{"pics": ["home", "water", "no"], "say": "(Dunmire. A mud village on a dry river.)"},
-			{"pics": ["sun", "rain", "no"], "say": "(No rain. No water. No seed.)"},
-			{"pics": ["crown", "home"], "say": "(But you dream of a kingdom.)"},
-			{"set": "intro_done"}, {"quest": "p_dream"},
-			{"say": "(Talk to Grandma Hesk. Walk up and press Talk.)"},
+			{"card": "Prologue: Nothing but a Dream", "card_panel": "dunmire_dawn"},
+			{"panel": "p_dawn"},
+			{"say": "(Dunmire. A reed village on a dry river.)"},
+			{"say": "(No rain for a year. The well is dust.)"},
+			{"pics": ["seed", "no"], "by": "hesk", "say": "(Grandma Hesk waves you over. Something is wrong.)"},
+			{"set": "intro_done"}, {"set": "story_v2"}, {"quest": "p_dream"},
+			{"say": "(Walk to Hesk and press Talk.)"},
 		]},
 		{"beats": []},
 	],
 	"hesk": [
 		{"if": {"quest": ["p_dream", 0]}, "beats": [
-			{"pics": ["well", "water", "no"]},
-			{"pics": ["seed", "coin", "no"]},
-			{"pics": ["road", "friend"], "say": "(Hesk points to the well. Someone is there.)"},
+			{"panel": "p_hesk"},
+			{"pics": ["seed", "no"], "by": "hesk", "say": "(Hesk shows you the seed jar. Empty.)"},
+			{"pics": ["farm", "sad"], "by": "hesk", "say": "(No seed, no field. No food this winter.)"},
+			{"pics": ["basket", "basket", "basket"], "by": "hesk", "say": "(She gives you her reed baskets.)"},
+			{"setv": {"baskets": 3}}, {"note": "Got: 3 reed baskets"},
+			{"pics": ["merchant", "seed"], "by": "hesk", "say": "(A trader's caravan stopped on the east road.)"},
+			{"say": "(Trade the baskets for seed!)"},
 			{"step": ["p_dream", 1]},
 		]},
-		{"if": {"quest": ["p_dream", 4]}, "beats": [
-			{"pics": ["seed", "happy"], "say": "(Hesk smiles at the seeds.)"},
-			{"say": "Lyra: Tell her what you want. Your dream."},
+		{"if": {"quest": ["p_dream", 7]}, "beats": [
+			{"panel": "p_dry"},
+			{"pics": ["seed", "happy"], "by": "hesk", "say": "(Hesk holds the seed like gold.)"},
+			{"say": "(She plants it. The soil is only dust.)"},
+			{"pics": ["river", "wall", "no"], "by": "hesk", "say": "(She points upstream. The river has a wall.)"},
+			{"say": "Lyra: A wall? Someone dammed your river."},
+			{"say": "Lyra: That's not fair. Not fair at all."},
+			{"say": "(You look at the dry field. You have a dream.)"},
+			{"say": "Lyra: Tell her your dream."},
 			{"ask": "dream", "heading": "Your dream", "min": 0,
-				"pass": [{"pics": ["crown", "road", "happy"], "say": "(Hesk laughs, then nods. She believes you.)"}],
-				"fail": [{"pics": ["crown", "happy"], "say": "(Hesk understands anyway. She hugs you.)"}]},
-			{"say": "Lyra: Rest now. Tomorrow, the road to market."},
-			{"step": ["p_dream", 5]},
+				"pass": [{"pics": ["crown", "road", "happy"], "by": "hesk", "say": "(Hesk laughs, then nods. She believes you.)"}],
+				"fail": [{"pics": ["crown", "happy"], "by": "hesk", "say": "(Hesk hugs you. She understands.)"}]},
+			{"say": "Lyra: A home needs land, people and words."},
+			{"say": "Lyra: Tonight, rest at the fire."},
+			{"step": ["p_dream", 8]}, {"save": true},
 		]},
 		{"if": {"done": "p_dream"}, "beats": [
-			{"pics": ["road", "coin", "happy"], "say": "(Hesk waves. Good luck on the road!)"},
-			{"ask": "bye", "heading": "Say goodbye", "pass": [{"pics": ["happy"]}], "fail": [{"pics": ["happy"]}]},
+			{"pics": ["road", "coin", "happy"], "by": "hesk", "say": "(Hesk waves. Good luck on the road!)"},
+			{"ask": "bye", "heading": "Say goodbye", "pass": [{"pics": ["happy"], "by": "hesk"}], "fail": [{"pics": ["happy"], "by": "hesk"}]},
 		]},
-		{"beats": [{"pics": ["home", "happy"], "say": "(Hesk pats your head.)"}]},
+		{"if": {"active": "p_dream"}, "beats": [{"pics": ["merchant", "seed"], "by": "hesk", "say": "(Hesk points east, to the caravan.)"}]},
+		{"beats": [{"pics": ["home", "happy"], "by": "hesk", "say": "(Hesk pats your head.)"}]},
 	],
-	"lyra": [
+	"tobin": [
 		{"if": {"quest": ["p_dream", 0]}, "beats": [
-			{"say": "Hello! Go home first. Your grandma waits."},
+			{"panel": "p_caravan"},
+			{"say": "Hello! Baskets? Seeds? Coins?"},
+			{"say": "(A trader. You don't know his words.)"},
 		]},
 		{"if": {"quest": ["p_dream", 1]}, "beats": [
-			{"say": "Hello! I am Lyra. I sing for coins."},
-			{"say": "You don't speak the Common Word? I will teach you."},
-			{"say": "Listen, then say it. Hello!"},
-			{"ask": "hello", "place": true, "heading": "Say hello",
-				"tier2": [{"say": "Oh! You already speak well! Good."}],
-				"pass": [{"say": "Yes! Hello! You learn fast."}],
-				"fail": [{"say": "Good try. Words take time. Hello!"}]},
+			{"panel": "p_caravan"},
+			{"say": "Hello! Baskets? Good. How many? How much?"},
+			{"pics": ["basket", "seed"], "by": "hero", "say": "(You don't know these words. You point.)"},
+			{"panel": "p_laugh"},
+			{"say": "Ha! No words, no deal!"},
+			{"say": "(Tobin laughs. People stare. Your face burns.)"},
+			{"say": "(By the caravan fire, a bard puts down her lute.)"},
 			{"step": ["p_dream", 2]},
-			{"say": "This is water. Say it: water."},
-			{"ask": "water", "heading": "What is this?",
-				"pass": [{"say": "Water! Yes!"}], "fail": [{"say": "Water. You will learn it."}]},
+		]},
+		{"if": {"quest": ["p_dream", 6]}, "beats": [
+			{"panel": "p_trade"},
+			{"say": "You again? Ha. Can you talk now?"},
+			{"say": "Lyra: Greet him first. Hello!"},
+			{"ask": "hello", "heading": "Greet Tobin",
+				"pass": [{"say": "Hello to you too! What do you sell?"}],
+				"fail": [{"say": "Hello, hello. What do you sell?"}]},
+			{"ask": "basket", "heading": "What do you sell?",
+				"pass": [{"say": "Baskets! Good reed baskets. How many?"}],
+				"fail": [{"say": "Baskets, yes. How many?"}]},
+			{"ask": "five", "heading": "How many baskets?",
+				"pass": [{"say": "Five baskets. One coin each. Five coins!"}],
+				"fail": [{"say": "I count five. Five coins."}]},
+			{"coins": 5}, {"setv": {"baskets": 0}}, {"set": "sold_baskets"},
+			{"say": "Now, what do you want?"},
+			{"shop": "tobin"},
+			{"if": {"flag": "has_seed"}, "then": [
+				{"step": ["p_dream", 7]},
+				{"say": "Careful on the roads, friend."},
+				{"say": "Varl's men closed the north road."},
+				{"say": "Lyra: Seed! Take it to Grandma Hesk."},
+			], "else": [{"say": "Lyra: We need seed. Ask him for seed."}]},
+		]},
+		{"if": {"quest": ["p_dream", 7], "not": "has_seed"}, "beats": [
+			{"panel": "p_trade"}, {"shop": "tobin"},
+			{"if": {"flag": "has_seed"}, "then": [{"say": "Lyra: Seed! Take it to Grandma Hesk."}]},
+		]},
+		{"if": {"flag": "sold_baskets"}, "beats": [{"say": "Hello again! Buy something?"}, {"shop": "tobin"}]},
+		{"beats": [{"say": "Ha! Come back with words!"}]},
+	],
+	"lyra": [
+		{"if": {"not": "met_lyra", "quest": ["p_dream", 2]}, "beats": [
+			{"panel": "p_bard"},
+			{"say": "Hello. I am Lyra. I sing for coins."},
+			{"say": "I saw Tobin laugh. That was cruel."},
+			{"say": "He only trades in the Common Word."},
+			{"say": "I can teach you. Listen, then say it."},
+			{"set": "met_lyra"},
+			{"panel": "p_lesson"},
+			{"say": "This word is for meeting people: hello!"},
+			{"ask": "hello", "place": true, "heading": "Say hello",
+				"tier2": [{"say": "Oh! You already speak well!"}],
+				"pass": [{"say": "Yes! Hello! You learn fast."}],
+				"fail": [{"say": "Good try. Words take time."}]},
 			{"say": "Do you want to learn more? Say yes!"},
 			{"ask": "yes", "heading": "Answer Lyra",
-				"pass": [{"say": "Yes! Then I come with you."}], "fail": [{"say": "I will come with you anyway."}]},
-			{"join": "lyra"},
-			{"say": "Words open doors. Words win friends."},
-			{"say": "A trader, Tobin, sits by the road. Sell baskets."},
+				"pass": [{"say": "Yes! Good."}], "fail": [{"say": "I think that means yes."}]},
+			{"say": "And this is a basket. Say it."},
+			{"ask": "basket", "heading": "What is this?",
+				"pass": [{"say": "Basket! Now Tobin can't laugh."}], "fail": [{"say": "Basket. You will get it."}]},
+			{"join": "lyra"}, {"set": "lyra_joined"},
+			{"say": "I'll come with you. Words win friends."},
+			{"say": "But words need practice. Old Fenn needs help."},
 			{"step": ["p_dream", 3]}, {"save": true},
 		]},
-		{"if": {"chapter": 1}, "beats": [
-			{"say": "Need practice? Say a word you know!"},
-			{"goto": "practice"},
+		{"if": {"not": "met_lyra"}, "beats": [
+			{"panel": "p_bard"},
+			{"say": "(A bard tunes her lute. She smiles at you.)"},
 		]},
 		{"beats": [{"say": "Go on, {title}. Talk to people!"}]},
 	],
 	"practice": [{"beats": [
 		{"choose": [
-			{"label": "Food words", "icon": "bread", "then": [{"ask": "bread", "pass": [{"say": "Good!"}], "fail": [{"say": "Almost!"}]}]},
-			{"label": "Battle words", "icon": "attack", "then": [{"ask": "cmd_attack", "pass": [{"say": "Strong!"}], "fail": [{"say": "Again later!"}]}]},
-			{"label": "Market words", "icon": "how_much", "if": {"chapter": 1}, "then": [{"ask": "how_much", "pass": [{"say": "Now you can shop!"}], "fail": [{"say": "Keep trying!"}]}]},
-			{"label": "No thanks", "icon": "no", "then": [{"say": "Later, then!"}]},
-		], "say": "What shall we practise?"},
+			{"label": "Food words", "icon": "bread", "then": [{"ask": "bread", "pass": [{"say": "Lyra: Good!"}], "fail": [{"say": "Lyra: Almost!"}]}]},
+			{"label": "Battle words", "icon": "attack", "then": [{"ask": "cmd_attack", "pass": [{"say": "Lyra: Strong!"}], "fail": [{"say": "Lyra: Again later!"}]}]},
+			{"label": "Market words", "icon": "how_much", "if": {"chapter": 1}, "then": [{"ask": "how_much", "pass": [{"say": "Lyra: Now you can shop!"}], "fail": [{"say": "Lyra: Keep trying!"}]}]},
+			{"label": "No thanks", "icon": "no", "then": [{"say": "Lyra: Later, then!"}]},
+		], "say": "Lyra: What shall we practise?"},
 	]}],
-	"tobin": [
-		{"if": {"quest": ["p_dream", 3], "not": "sold_baskets"}, "beats": [
-			{"say": "Hello! Hello! What do you have?"},
-			{"say": "Lyra: Show your baskets. Say: basket."},
-			{"ask": "basket", "heading": "What do you sell?",
-				"pass": [{"say": "Baskets! Good baskets. Six coins."}],
-				"fail": [{"say": "Ah, baskets? Fine. Six coins."}]},
-			{"coins": 6}, {"set": "sold_baskets"},
-			{"say": "Now, do you want to buy?"},
-			{"shop": "tobin"},
-			{"if": {"flag": "has_seed"}, "then": [{"step": ["p_dream", 4]}, {"say": "Lyra: Seeds! Take them to Grandma Hesk."}],
-				"else": [{"say": "Lyra: We need seeds. Ask him for seeds."}]},
-		]},
-		{"if": {"quest": ["p_dream", 3]}, "beats": [
-			{"shop": "tobin"},
-			{"if": {"flag": "has_seed"}, "then": [{"step": ["p_dream", 4]}, {"say": "Lyra: Seeds! Take them to Grandma Hesk."}]},
-		]},
-		{"beats": [{"say": "Hello again! Buy something?"}, {"shop": "tobin"}]},
-	],
 	"fenn": [
-		{"if": {"not": "met_fenn"}, "beats": [
-			{"pics": ["slime", "tree", "angry"], "say": "(Fenn shakes a fist at the reed bed.)"},
-			{"say": "Lyra: Slimes eat his reeds. Help him?"},
-			{"ask": "yes", "heading": "Help Fenn?", "pass": [{"pics": ["happy"]}], "fail": [{"pics": ["happy"]}]},
-			{"set": "met_fenn"}, {"quest": "p_slimes"},
+		{"if": {"quest": ["p_dream", 3]}, "beats": [
+			{"panel": "p_reeds"},
+			{"pics": ["slime", "basket", "angry"], "by": "fenn", "say": "(Fenn shakes a fist at the reed bed.)"},
+			{"say": "Lyra: Slimes eat the reeds. No reeds, no baskets!"},
+			{"say": "Lyra: In a fight, say what you do."},
+			{"say": "Lyra: Try it now. Attack!"},
+			{"ask": "cmd_attack", "heading": "Practise: attack",
+				"pass": [{"say": "Lyra: Strong! Now, the slimes."}], "fail": [{"say": "Lyra: You'll get it. The slimes!"}]},
+			{"set": "met_fenn"}, {"quest": "p_slimes"}, {"step": ["p_dream", 4]},
+			{"say": "(Two slimes hide in the reeds, south-west.)"},
 		]},
 		{"if": {"quest": ["p_slimes", 1]}, "beats": [
-			{"pics": ["slime", "no", "happy"], "say": "(Fenn dances with joy!)"},
+			{"panel": "p_reeds_safe"},
+			{"pics": ["slime", "no", "happy"], "by": "fenn", "say": "(Fenn dances with joy!)"},
 			{"say": "Lyra: Say thank you back. Be polite!"},
-			{"ask": "thanks", "pass": [{"pics": ["potion", "happy"]}], "fail": [{"pics": ["potion"]}]},
-			{"item": "res://items/potion.tres"}, {"coins": 3}, {"done": "p_slimes"},
+			{"ask": "thanks", "pass": [{"pics": ["basket", "happy"], "by": "fenn"}], "fail": [{"pics": ["basket"], "by": "fenn"}]},
+			{"say": "(Fenn gives you two more baskets. And a potion.)"},
+			{"setv": {"baskets": 5}}, {"note": "Got: 2 reed baskets"},
+			{"item": "res://items/potion.tres"}, {"done": "p_slimes"},
+			{"if": {"quest": ["p_dream", 5]}, "then": [{"step": ["p_dream", 6]}]},
+			{"say": "Lyra: Five baskets! Now, back to Tobin."},
 		]},
-		{"if": {"quest": ["p_slimes", 0]}, "beats": [{"pics": ["slime", "slime"], "say": "(Two slimes still in the reeds.)"}]},
-		{"beats": [{"pics": ["fish", "happy"]}]},
+		{"if": {"quest": ["p_slimes", 0]}, "beats": [{"pics": ["slime", "slime"], "by": "fenn", "say": "(Two slimes still in the reeds.)"}]},
+		{"if": {"not": "met_lyra"}, "beats": [
+			{"pics": ["slime", "angry"], "by": "fenn", "say": "(Old Fenn glares at the reed bed. He mutters.)"},
+		]},
+		{"beats": [{"pics": ["basket", "happy"], "by": "fenn", "say": "(Fenn weaves a new basket.)"}]},
 	],
 	"pell": [
 		{"if": {"not": "met_pell"}, "beats": [
-			{"pics": ["goat", "lost", "sad"], "say": "(Pell is crying. The goat is gone.)"},
-			{"say": "Lyra: Find the goat. Call it: goat!"},
+			{"panel": "p_goat"},
+			{"pics": ["goat", "lost", "sad"], "by": "pell", "say": "(Pell is crying. The goat is gone.)"},
+			{"say": "(Find the goat. Call it home.)"},
 			{"set": "met_pell"}, {"quest": "p_goat"},
 		]},
 		{"if": {"quest": ["p_goat", 1]}, "beats": [
-			{"pics": ["goat", "home", "happy"], "say": "(Pell hugs the goat.)"},
-			{"pics": ["milk", "apple"]}, {"item": "res://items/apple.tres", "n": 2}, {"coins": 2},
+			{"pics": ["goat", "home", "happy"], "by": "pell", "say": "(Pell hugs the goat.)"},
+			{"pics": ["milk", "apple"], "by": "pell"}, {"item": "res://items/apple.tres", "n": 2}, {"coins": 2},
 			{"done": "p_goat"},
 		]},
-		{"beats": [{"pics": ["goat", "happy"]}]},
+		{"beats": [{"pics": ["goat", "happy"], "by": "pell"}]},
 	],
 	"goat": [
+		{"if": {"quest": ["p_goat", 0], "not": "met_lyra"}, "beats": [
+			{"say": "(The goat chews a stick. It ignores you.)"},
+			{"say": "(Maybe with the right words...)"},
+		]},
 		{"if": {"quest": ["p_goat", 0]}, "beats": [
 			{"say": "(The goat chews a stick. It ignores you.)"},
 			{"ask": "goat", "heading": "Call the goat",
@@ -151,47 +213,80 @@ const SCRIPTS := {
 		]},
 		{"beats": [{"say": "(Maaa.)"}]},
 	],
-	"well": [{"beats": [
-		{"say": "(The well is dry. Lyra peeks in.)"},
-		{"say": "Lyra: Can you say it? The well..."},
-		{"ask": "well", "heading": "Talk about the well",
-			"tier2": [{"say": "Lyra: A whole sentence! Wonderful."}],
-			"pass": [{"say": "Lyra: Yes. One day it will have water."}],
-			"fail": [{"say": "Lyra: Well. Dry well. Next time!"}]},
-	]}],
+	"well": [
+		{"if": {"not": "met_lyra"}, "beats": [
+			{"panel": "p_well"},
+			{"say": "(The village well. Only dust at the bottom.)"},
+		]},
+		{"beats": [
+			{"panel": "p_well"},
+			{"say": "Lyra: A dry well. Can you say it?"},
+			{"ask": "well", "heading": "Talk about the well",
+				"tier2": [{"say": "Lyra: A whole sentence! Wonderful."}],
+				"pass": [{"say": "Lyra: Yes. One day it will have water."}],
+				"fail": [{"say": "Lyra: Well. Dry well. Next time!"}]},
+		]},
+	],
 	"rest": [
-		{"if": {"quest": ["p_dream", 5]}, "beats": [
+		{"if": {"quest": ["p_dream", 8]}, "beats": [
+			{"panel": "p_night"},
+			{"say": "(At night, the whole village comes to the fire.)"},
+			{"pics": ["basket", "basket", "basket"], "by": "fenn", "say": "(Everyone brings baskets. Every basket in Dunmire.)"},
+			{"pics": ["town", "coin", "farm"], "by": "hesk", "say": "(Sell them in town. Buy land. A new start.)"},
+			{"setv": {"baskets": 10}}, {"set": "baskets_pooled"}, {"note": "Got: the village's 10 baskets"},
+			{"say": "Lyra: Cobbleford market is east. We leave at dawn."},
 			{"ask": "rest", "heading": "Good night", "pass": [], "fail": []},
 			{"rest": true},
 			{"done": "p_dream"}, {"chapter": 1}, {"set": "road_open"},
-			{"card": "Chapter 1: The Road to Market"},
+			{"card": "Chapter 1: The Road to Market", "card_panel": "reedway"},
 			{"quest": "c1_market"},
 			{"say": "Lyra: The road east goes to Cobbleford!"},
 		]},
 		{"beats": [
-			{"say": "A warm fire. Rest here?"},
-			{"ask": "rest", "heading": "Say: rest", "pass": [{"rest": true}], "fail": [{"rest": true}]},
+			{"panel": "p_rest"},
+			{"choose": [
+				{"label": "Rest", "icon": "rest", "then": [
+					{"ask": "rest", "heading": "Say: rest", "pass": [{"rest": true}], "fail": [{"rest": true}]}]},
+				{"label": "Practise with Lyra", "icon": "bard", "if": {"member": "lyra"}, "then": [{"goto": "practice"}]},
+				{"label": "Wren's supplies", "icon": "scout", "if": {"member": "wren"}, "then": [
+					{"say": "Wren: Arrows? Potions? Ask."}, {"shop": "wren_supply"}]},
+				{"label": "Not now", "icon": "no", "then": []},
+			], "say": "A warm fire. What will you do?"},
 		]},
 	],
-	"sign_dunmire": [{"beats": [
-		{"pics": ["road", "right", "town"], "say": "The sign says: Road to Cobbleford."},
-		{"ask": "road", "heading": "Read the sign", "pass": [{"say": "Lyra: Yes! You can read signs now."}], "fail": [{"say": "Lyra: Road. It says road."}]},
-	]}],
+	"sign_dunmire": [
+		{"if": {"not": "met_lyra"}, "beats": [
+			{"panel": "p_sign"},
+			{"say": "(A signpost east. And a torn notice.)"},
+			{"pics": ["speak", "no"], "say": "(A mouth, crossed out in red.)"},
+		]},
+		{"beats": [
+			{"panel": "p_sign"},
+			{"pics": ["road", "right", "town"], "say": "The sign says: Road to Cobbleford."},
+			{"ask": "road", "heading": "Read the sign", "pass": [{"say": "Lyra: Yes! You can read signs now."}], "fail": [{"say": "Lyra: Road. It says road."}]},
+			{"say": "Lyra: And that notice? Marshal Varl's."},
+			{"say": "Lyra: He bans the Common Word."},
+			{"say": "Lyra: Fear works best on the silent."},
+		]},
+	],
 	# ===================================================================
-	# CHAPTER 1 - Reedway and Cobbleford
+	# CHAPTER 1 - Reedway and Cobbleford. Goal: a land deed.
 	# ===================================================================
 	"reedway_enter": [
 		{"if": {"flag": "robbery_pending"}, "beats": [
-			{"unset": "robbery_pending"},
+			{"unset": "robbery_pending"}, {"set": "robbed"}, {"steal": true}, {"unset": "has_deed"},
+			{"step": ["c1_market", 4]},
+			{"panel": "c1_ambush"},
 			{"say": "Goblins! They jump from the reeds!"},
-			{"say": "Goblin: Coins! Give coins!"},
-			{"pics": ["goblin", "coin", "bandit"], "say": "(They grab your purse and run east.)"},
-			{"coins": -999}, {"set": "robbed"},
-			{"say": "Lyra: After them! Their hideout is east."},
-			{"step": ["c1_market", 4]}, {"save": true},
+			{"say": "Goblin: Toll! Varl's toll! Give it!"},
+			{"pics": ["paper", "coin", "goblin"], "by": "m:goblin_cutpurse", "say": "(They grab your purse and your deed!)"},
+			{"say": "(They run south, into the thick reeds.)"},
+			{"say": "Lyra: After them! Their hideout is in the reeds."},
+			{"save": true},
 		]},
 		{"if": {"quest": ["c1_market", 0], "not": "reedway_seen"}, "beats": [
 			{"set": "reedway_seen"},
+			{"panel": "c1_road"},
 			{"say": "Lyra: The Reedway. Monsters live here."},
 			{"say": "Lyra: Touch a monster to fight. Or walk around."},
 			{"say": "Lyra: In a fight, say what you do!"},
@@ -199,13 +294,14 @@ const SCRIPTS := {
 		{"beats": []},
 	],
 	"sign_reedway": [{"beats": [
-		{"pics": ["town", "right"], "say": "The sign: Cobbleford, this way."},
-		{"ask": "shop", "heading": "What is in town?", "pass": [{"say": "Lyra: A market! Right."}], "fail": [{"say": "Lyra: Market. Shops. Food!"}]},
+		{"pics": ["town", "right"], "say": "The sign: Cobbleford market, this way."},
+		{"ask": "road", "heading": "Read the sign", "pass": [{"say": "Lyra: The road to market. Right!"}], "fail": [{"say": "Lyra: Road. The market road."}]},
 	]}],
 	"cobbleford_enter": [
 		{"if": {"quest": ["c1_market", 0]}, "beats": [
+			{"panel": "c1_town"},
 			{"say": "Lyra: Cobbleford! So many people."},
-			{"say": "Lyra: Sell baskets to Marla first."},
+			{"say": "Lyra: Sell the village baskets to Marla."},
 			{"step": ["c1_market", 1]},
 		]},
 		{"beats": []},
@@ -215,18 +311,21 @@ const SCRIPTS := {
 		{"ask": "hello", "heading": "Greet the guard",
 			"tier2": [{"say": "Well spoken, traveller. Welcome."}],
 			"pass": [{"say": "Hm. Welcome to Cobbleford."}], "fail": [{"say": "Another traveller. Go on."}]},
+		{"say": "Watch your purse. Goblins on the roads."},
 	]}],
 	"marla": [
 		{"if": {"quest": ["c1_market", 1]}, "beats": [
-			{"say": "Baskets? Let me see. How many?"},
-			{"ask": "three", "heading": "How many baskets?", "pass": [{"say": "Three! Nice work."}], "fail": [{"say": "I count three."}]},
+			{"panel": "c1_market"},
+			{"say": "Baskets from Dunmire? How many?"},
+			{"ask": "ten", "heading": "How many baskets?", "pass": [{"say": "Ten! Good work."}], "fail": [{"say": "I count ten."}]},
 			{"say": "What price do you want?"},
 			{"choose": [
-				{"label": "Five coins", "icon": "5", "word": "five", "then": [{"say": "Five each? Fair. Fifteen coins!"}, {"coins": 15}]},
-				{"label": "Ten coins", "icon": "10", "word": "ten", "then": [{"say": "Ten? Too much! I give eight."}, {"coins": 8}]},
+				{"label": "Two coins each", "icon": "2", "word": "two", "then": [{"say": "Two each? Fair. Twenty coins!"}, {"coins": 20}]},
+				{"label": "Five coins each", "icon": "5", "word": "five", "then": [{"say": "Five?! Too much! I give fifteen."}, {"coins": 15}]},
 			], "say": "Name your price!"},
+			{"setv": {"baskets": 0}},
 			{"step": ["c1_market", 2]},
-			{"say": "Now Bram sells carts. And I sell food."},
+			{"say": "Bram sells carts. And I sell food."},
 			{"shop": "marla_food"},
 		]},
 		{"beats": [{"say": "Hungry? Ask me nicely!"}, {"shop": "marla_food"}]},
@@ -244,23 +343,29 @@ const SCRIPTS := {
 	],
 	"clerk": [
 		{"if": {"quest": ["c1_market", 3]}, "beats": [
+			{"panel": "c1_clerk"},
 			{"say": "Yes? What do you want?"},
-			{"ask": "deed", "heading": "Ask about land", "pass": [{"say": "Land? There is a plot of mud, east."}], "fail": [{"say": "You want land? A plot of mud, east."}]},
-			{"say": "Twenty coins for the deed. Say the price."},
-			{"ask": "twenty", "heading": "How much?", "pass": [{"say": "Twenty. Come back with twenty coins."}], "fail": [{"say": "Twenty. Twenty coins."}]},
-			{"say": "Lyra: Let's go home and save coins."},
-			{"set": "robbery_pending"}, {"step": ["c1_market", 4]},
+			{"ask": "deed", "heading": "Ask about land",
+				"pass": [{"say": "Land? A plot of mud, past Whisperwood."}], "fail": [{"say": "Land? A plot of mud, past Whisperwood."}]},
+			{"say": "Twenty coins for the deed."},
+			{"if": {"coins": 20}, "then": [
+				{"ask": "twenty", "heading": "Pay the price",
+					"pass": [{"say": "Twenty. Sold! Sign here."}], "fail": [{"say": "Twenty coins. Sold!"}]},
+				{"coins": -20}, {"set": "has_deed"}, {"note": "Got: the land deed"},
+				{"say": "Lyra: Your own land! Let's tell Dunmire!"},
+				{"set": "robbery_pending"}, {"step": ["c1_market", 4]}, {"save": true},
+			], "else": [
+				{"say": "Come back with twenty coins."},
+				{"say": "Lyra: Help people in town. Or fight on the road."},
+			]},
 		]},
+		# Saves from before the overhaul: robbed first, deed after.
 		{"if": {"quest": ["c1_market", 5]}, "beats": [
 			{"say": "Back again? Twenty coins for the deed."},
 			{"if": {"coins": 20}, "then": [
 				{"ask": "deed", "heading": "Buy the land", "min": 1,
 					"pass": [{"say": "Sold! The plot is yours."}], "fail": [{"say": "Fine, fine. Sold."}]},
-				{"coins": -20}, {"set": "has_deed"}, {"done": "c1_market"},
-				{"say": "Lyra: Your own land! The kingdom begins!"},
-				{"chapter": 2}, {"card": "Chapter 2: The Scout's Debt"}, {"quest": "c2_scout"},
-				{"say": "Lyra: First, a caravan needs help. Through Whisperwood."},
-				{"set": "forest_open"}, {"save": true},
+				{"coins": -20}, {"set": "has_deed"}, {"goto": "chapter_two"},
 			], "else": [{"say": "You need twenty coins."}]},
 		]},
 		{"beats": [{"say": "Next, please."}]},
@@ -274,9 +379,9 @@ const SCRIPTS := {
 		{"if": {"quest": ["c1_bread", 1]}, "beats": [
 			{"say": "Eggs! Thank you, thank you!"},
 			{"ask": "thanks", "heading": "Be polite", "pass": [{"say": "Such good manners. Take bread!"}], "fail": [{"say": "Take some bread!"}]},
-			{"item": "res://items/apple.tres", "n": 3}, {"done": "c1_bread"},
+			{"item": "res://story/items/bread.tres", "n": 3}, {"coins": 4}, {"done": "c1_bread"},
 		]},
-		{"beats": [{"say": "Fresh bread! Well, soon."}]},
+		{"beats": [{"say": "Fresh bread every morning!"}]},
 	],
 	"ada": [
 		{"if": {"quest": ["c1_bread", 0]}, "beats": [
@@ -289,32 +394,50 @@ const SCRIPTS := {
 	"dyer": [
 		{"if": {"not": "dyer_done"}, "beats": [
 			{"say": "My colours! I forgot their names!"},
-			{"say": "What colour is this cloth?"},
+			{"say": "Help me? I'll pay you."},
+			{"quest": "c1_colors"},
 			{"ask": "red", "heading": "Name the colour", "pass": [{"say": "Red! Yes!"}], "fail": [{"say": "Red, it is red."}]},
 			{"ask": "blue", "heading": "And this one?", "pass": [{"say": "Blue! Like the sky."}], "fail": [{"say": "Blue. Of course."}]},
 			{"ask": "green", "heading": "And this?", "pass": [{"say": "Green! Like slimes."}], "fail": [{"say": "Green."}]},
 			{"ask": "yellow", "heading": "The last one?", "pass": [{"say": "Yellow! Thank you!"}], "fail": [{"say": "Yellow. Thank you!"}]},
-			{"coins": 5}, {"set": "dyer_done"}, {"quest": "c1_colors"}, {"done": "c1_colors"},
+			{"coins": 5}, {"set": "dyer_done"}, {"done": "c1_colors"},
 		]},
 		{"beats": [{"say": "Red, blue, green, yellow. Lovely!"}]},
 	],
 	"inn_rest": [{"beats": [
-		{"say": "The inn. A bed for the night?"},
-		{"ask": "rest", "heading": "Say: rest", "pass": [{"rest": true}], "fail": [{"rest": true}]},
+		{"choose": [
+			{"label": "Rest", "icon": "rest", "then": [
+				{"ask": "rest", "heading": "Say: rest", "pass": [{"rest": true}], "fail": [{"rest": true}]}]},
+			{"label": "Practise with Lyra", "icon": "bard", "if": {"member": "lyra"}, "then": [{"goto": "practice"}]},
+			{"label": "Not now", "icon": "no", "then": []},
+		], "say": "The inn. A bed for the night?"},
 	]}],
 	"hideout_enter": [
 		{"if": {"flag": "robbed", "not": "beat_tollmaster"}, "beats": [
-			{"say": "Tollmaster Grubb: Ha! My coins now!"},
-			{"say": "Lyra: Tell him to give them back!"},
-			{"ask": "thief", "heading": "Stand up to him", "pass": [{"say": "Grubb: Make me!"}], "fail": [{"say": "Grubb: What? Make me!"}]},
+			{"panel": "c1_hideout"},
+			{"say": "Tollmaster Grubb: Ha! Varl's toll! Mine now!"},
+			{"say": "Lyra: Tell him what he is!"},
+			{"ask": "thief", "heading": "Stand up to him", "pass": [{"say": "Grubb: Thief? Make me pay!"}], "fail": [{"say": "Grubb: What? Make me!"}]},
 		]},
 		{"beats": []},
 	],
 	"tollmaster_after": [{"beats": [
-		{"say": "Your purse! And Grubb's coins too!"},
-		{"coins": 30}, {"unset": "robbed"},
-		{"say": "Lyra: Now buy that land!"},
-		{"step": ["c1_market", 5]}, {"save": true},
+		{"panel": "c1_won"},
+		{"say": "Your purse! And your deed!"},
+		{"if": {"flag": "stolen"}, "then": [{"refund": 10}], "else": [{"coins": 30}]},
+		{"unset": "robbed"}, {"set": "has_deed"},
+		{"goto": "chapter_two"},
+	]}],
+	"chapter_two": [{"beats": [
+		{"done": "c1_market"}, {"chapter": 2}, {"set": "forest_open"},
+		{"say": "Lyra: The land is yours. It lies past Whisperwood."},
+		{"say": "Lyra: Sol's caravan carries tools that way."},
+		{"say": "Lyra: And my old friend Wren lives there."},
+		{"say": "Lyra: She owes me her life. She'll guide us."},
+		{"card": "Chapter 2: The Scout's Debt", "card_panel": "whisperwood"},
+		{"quest": "c2_scout"},
+		{"say": "Lyra: Back to Cobbleford, then east!"},
+		{"save": true},
 	]}],
 }
 
@@ -328,6 +451,9 @@ static func _all() -> Dictionary:
 static func npc(id: String) -> Dictionary:
 	var n := NAMES.duplicate()
 	n.merge(StoryLinesLater.NAMES)
+	# You don't know Lyra's name until she tells you.
+	if id == "lyra" and not bool(StoryState.flags.get("met_lyra", false)):
+		return {"name": "The Bard"}
 	# Arrival scripts, signs and cutscenes have no speaker name.
 	return {"name": n.get(id, "")}
 

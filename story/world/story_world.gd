@@ -18,6 +18,9 @@ static func after_battle(encounter: String, outcome: String) -> void:
 		StoryState.flags["reed_slimes"] = n
 		if n >= 2:
 			StoryQuests.set_step("p_slimes", 1)
+			# The Prologue's main line waits on the same slimes.
+			if StoryQuests.step("p_dream") == 4:
+				StoryQuests.set_step("p_dream", 5)
 
 
 static func flag(f: String) -> bool:

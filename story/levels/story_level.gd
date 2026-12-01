@@ -13,6 +13,10 @@ extends Level
 @export var enter_script := ""
 ## Shown as the HUD title when no quest is active.
 @export var region_name := ""
+## The picture behind talks here (story/panels/bg_<id>.png) and the battle
+## backdrop (story/panels/battle_<id>.png); both set by the map builder.
+@export var default_panel := ""
+@export var battle_backdrop := ""
 
 var conversation: StoryConversation
 var hud: StoryHud

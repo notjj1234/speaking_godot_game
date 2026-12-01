@@ -3,6 +3,8 @@ region: New Dunmire
 music: story_hamlet
 enter: hamlet_enter
 tint: 0.95 0.9 0.78
+panel: hamlet
+backdrop: hamlet
 legend:
 O = oak
 Q = market_sq on_dirt

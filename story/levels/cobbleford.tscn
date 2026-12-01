@@ -36,6 +36,8 @@ offer_look_screen = false
 level_music = &"story_town"
 enter_script = "cobbleford_enter"
 region_name = "Cobbleford"
+default_panel = "cobbleford"
+battle_backdrop = "town"
 metadata/generated_from = "tools/story_build/maps/cobbleford.txt (build_story_maps.py) - edit the map, not this file"
 
 [node name="GrassBackground" parent="." instance=ExtResource("2_bg")]
@@ -321,10 +323,12 @@ npc_resource = ExtResource("n_clerk")
 [node name="Baker" parent="." instance=ExtResource("12_npc_hero")]
 position = Vector2(336, 208)
 npc_resource = ExtResource("n_baker")
+metadata/story_ifnot = "settler_baker"
 
 [node name="Ada" parent="." instance=ExtResource("12_npc_hero")]
 position = Vector2(752, 432)
 npc_resource = ExtResource("n_ada")
+metadata/story_ifnot = "settler_ada"
 
 [node name="NpcWanderBehavior" parent="Ada" instance=ExtResource("14_wander")]
 

@@ -3,6 +3,8 @@ region: Whisperwood
 music: story_forest
 enter: whisperwood_enter
 tint: 0.78 0.92 0.78
+panel: whisperwood
+backdrop: forest
 legend:
 P = pine
 b = bush_dark
@@ -12,7 +14,7 @@ entities:
 spawn 2 12
 marker WestGate 2 12
 marker EastGate 37 10
-npc Wren 4 10 wren scout
+npc Wren 4 10 wren scout ifnot=wren_joined
 npc Hermit 21 9 hermit hermit
 npc Caravan 25 15 caravan caravan
 interact ForestSign 11 4 forest_sign Read prop=signpost block=10x10

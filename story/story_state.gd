@@ -122,6 +122,36 @@ static func apply(d) -> void:
 	for k in d:
 		if not _KNOWN.has(str(k)):
 			_extra[k] = d[k]
+	_migrate_overhaul()
+
+
+## Saves from before the story overhaul (2026-12-01): the Prologue's main
+## quest has new steps, and party members now leave their old spots (flags).
+## The save format is unchanged; this only maps old values, once.
+static func _migrate_overhaul() -> void:
+	if bool(flags.get("story_v2", false)):
+		return
+	flags["story_v2"] = true
+	if quests.has("p_dream") and int(quests.p_dream) >= 0:
+		var old := int(quests.p_dream)
+		var slimes_done := quests.has("p_slimes") and int(quests.p_slimes) == -1
+		var new_step: int = [0, 2, 2, 6 if slimes_done else 3, 7, 8][clampi(old, 0, 5)]
+		quests["p_dream"] = new_step
+		if old >= 2:
+			flags["met_lyra"] = true
+	# Tam now arrives with Sol's caravan (he used to follow Oda).
+	if quests.has("c3_plot") and int(quests.c3_plot) >= 0:
+		flags["builder_here"] = true
+		if int(quests.c3_plot) == 3:
+			flags["oda_here"] = true
+	for m in party:
+		if m is Dictionary:
+			match str(m.get("id", "")):
+				"lyra":
+					flags["lyra_joined"] = true
+					flags["met_lyra"] = true
+				"wren":
+					flags["wren_joined"] = true
 
 
 static func _dict(v) -> Dictionary:

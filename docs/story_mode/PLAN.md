@@ -398,6 +398,21 @@ title hero.
   `tools/audio_build/build_music.py` (new songs only). Nothing else outside `story/`, `tools/story_build/`,
   `sentence_data/story_words.json`, generated story assets and the new tests.
 
+### Story overhaul (2026-12-01)
+
+Design and story bible: `docs/superpowers/specs/2026-12-01-story-overhaul-design.md`.
+- **Presentation**: picture-plus-text scene panels for every talk (`StoryScenePanel`, `StoryPanels`, generated
+  backgrounds and battle backdrops from `tools/story_build/build_story_panels.py`), Vale-talk bubbles inside the
+  picture, pictures behind chapter cards.
+- **Story**: a motivated Prologue (empty seed jar → laughed at by Tobin → Lyra teaches → Fenn's reed slimes → trade →
+  the dam upstream → the dream → the village pools its baskets), Chapter 1 rebuilt around the deed (purse and deed
+  stolen, exactly returned), and a water through-line for Chapters 2-6 (Ashvale's dam, Varl's gold, the flood, the
+  hearing, the treaty, Varl standing down).
+- **Fixes**: Leave mid-talk no longer strands quests; party members leave their old spots; items match their names
+  (Bread, Cheese); the arrow points across levels.
+- Not cut: every chapter, NPC, quest and shop is still there (Lyra's practice and Wren's shop moved to rest-spot
+  choices).
+
 Each later milestone ships its `story_words.json` slice, icons, phonemes, maps, music and acceptance checks in the
 same format.
 

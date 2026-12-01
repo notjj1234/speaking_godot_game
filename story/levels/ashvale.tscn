@@ -32,6 +32,8 @@ offer_look_screen = false
 level_music = &"story_road"
 enter_script = "ashvale_enter"
 region_name = "Ashvale"
+default_panel = "ashvale"
+battle_backdrop = "ashvale"
 metadata/generated_from = "tools/story_build/maps/ashvale.txt (build_story_maps.py) - edit the map, not this file"
 
 [node name="GrassBackground" parent="." instance=ExtResource("2_bg")]

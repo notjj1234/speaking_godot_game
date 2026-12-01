@@ -34,6 +34,8 @@ offer_look_screen = true
 level_music = &"story_village"
 enter_script = "dunmire_enter"
 region_name = "Dunmire"
+default_panel = "dunmire"
+battle_backdrop = "meadow"
 metadata/generated_from = "tools/story_build/maps/dunmire.txt (build_story_maps.py) - edit the map, not this file"
 
 [node name="GrassBackground" parent="." instance=ExtResource("2_bg")]
@@ -224,6 +226,14 @@ hframes = 16
 vframes = 3
 frame = 8
 
+[node name="campfire_18_12" type="Sprite2D" parent="Decor"]
+position = Vector2(592, 400)
+texture = ExtResource("4_props")
+offset = Vector2(0, -16)
+hframes = 16
+vframes = 3
+frame = 33
+
 [node name="reeds_04_13" type="Sprite2D" parent="Decor"]
 position = Vector2(144, 432)
 texture = ExtResource("5_story_props")
@@ -320,8 +330,9 @@ position = Vector2(240, 240)
 npc_resource = ExtResource("n_hesk")
 
 [node name="Lyra" parent="." instance=ExtResource("12_npc_hero")]
-position = Vector2(528, 208)
+position = Vector2(592, 432)
 npc_resource = ExtResource("n_lyra")
+metadata/story_ifnot = "lyra_joined"
 
 [node name="Tobin" parent="." instance=ExtResource("12_npc_hero")]
 position = Vector2(688, 432)
@@ -394,6 +405,9 @@ gate_hint = "Lyra: finish your work first!"
 
 [node name="EastGate" type="Marker2D" parent="." groups=["story_spawn"]]
 position = Vector2(848, 304)
+
+[node name="ReedBed" type="Marker2D" parent="." groups=["story_spawn"]]
+position = Vector2(176, 496)
 
 [node name="TouchControls" parent="." instance=ExtResource("7_touch")]
 

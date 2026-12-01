@@ -36,6 +36,8 @@ offer_look_screen = false
 level_music = &"story_hamlet"
 enter_script = "hamlet_enter"
 region_name = "New Dunmire"
+default_panel = "hamlet"
+battle_backdrop = "hamlet"
 metadata/generated_from = "tools/story_build/maps/hamlet.txt (build_story_maps.py) - edit the map, not this file"
 
 [node name="GrassBackground" parent="." instance=ExtResource("2_bg")]

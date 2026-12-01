@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://items/item_effects/item_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://items/Scripts/item_data.gd" id="2_data"]
+[ext_resource type="Script" path="res://items/item_effects/item_effect_heal.gd" id="3_heal"]
+[ext_resource type="AudioStream" path="res://items/item_pickup/hp-up.wav" id="4_hpup"]
+[ext_resource type="Texture2D" path="res://story/icons/words/bread.png" id="5_tex"]
+
+[sub_resource type="Resource" id="Resource_heal"]
+script = ExtResource("3_heal")
+heal_amount = 4
+audio = ExtResource("4_hpup")
+
+[resource]
+script = ExtResource("2_data")
+name = "Bread"
+description = "A loaf of bread. Heals like an apple."
+texture = ExtResource("5_tex")
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_heal")])

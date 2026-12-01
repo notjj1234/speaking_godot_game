@@ -9,15 +9,18 @@ const DONE := -1
 const QUESTS := {
 	# --- Prologue -------------------------------------------------------------
 	"p_dream": {"title": "Nothing but a Dream", "icon": "crown", "chapter": 0, "main": true, "steps": [
-		{"text": "Your family has no water and no seed. Talk to Mother Hesk at home.", "goal": "Talk to Hesk", "target": "Hesk"},
-		{"text": "A traveller is at the dry well. Go and see.", "goal": "Go to the well", "target": "Lyra"},
-		{"text": "Lyra will teach you the Common Word. Say your first words.", "goal": "Learn with Lyra", "target": "Lyra"},
-		{"text": "Sell your baskets to the caravan trader, Tobin.", "goal": "Talk to Tobin", "target": "Tobin"},
-		{"text": "Bring the seeds home to Hesk.", "goal": "Back to Hesk", "target": "Hesk"},
-		{"text": "Rest by the fire. Tomorrow you take the road to market.", "goal": "Rest at the fire", "target": "RestFire"},
+		{"text": "No rain for a year, and the seed jar is empty. Grandma Hesk is calling you.", "goal": "Talk to Grandma Hesk", "target": "Hesk"},
+		{"text": "Hesk gave you her reed baskets. Trade them for seed at the caravan on the east road.", "goal": "Trade at the caravan", "target": "Tobin"},
+		{"text": "Tobin laughed: no words, no deal. A bard at the caravan fire was watching.", "goal": "Talk to the bard", "target": "Lyra"},
+		{"text": "Lyra will teach you, but words need practice. Old Fenn has trouble at the reed bed.", "goal": "Help Old Fenn", "target": "Fenn"},
+		{"text": "Slimes are eating the reeds the baskets are made from. Clear the reed bed.", "goal": "Clear the reed slimes", "target": "ReedBed"},
+		{"text": "The reed bed is safe. Tell Fenn.", "goal": "Tell Fenn", "target": "Fenn"},
+		{"text": "Now you have words. Trade your baskets with Tobin and buy seed.", "goal": "Trade with Tobin", "target": "Tobin"},
+		{"text": "Bring the seed home to Grandma Hesk.", "goal": "Bring the seed home", "target": "Hesk"},
+		{"text": "Rest by the village fire. At dawn, the road to market.", "goal": "Rest at the fire", "target": "RestFire"},
 	]},
 	"p_slimes": {"title": "Slimes in the Reeds", "icon": "slime", "chapter": 0, "steps": [
-		{"text": "Old Fenn says slimes eat the river reeds. Clear them from the reed bed.", "goal": "Clear the slimes", "target": ""},
+		{"text": "Slimes eat the river reeds. Clear them from the reed bed.", "goal": "Clear the slimes", "target": "ReedBed"},
 		{"text": "Tell Fenn the reeds are safe.", "goal": "Talk to Fenn", "target": "Fenn"},
 	]},
 	"p_goat": {"title": "The Lost Goat", "icon": "goat", "chapter": 0, "steps": [
@@ -26,11 +29,11 @@ const QUESTS := {
 	]},
 	# --- Chapter 1 ------------------------------------------------------------
 	"c1_market": {"title": "The Road to Market", "icon": "cart", "chapter": 1, "main": true, "steps": [
-		{"text": "Walk the Reedway to Cobbleford, the market town.", "goal": "Go to Cobbleford", "target": "ExitEast"},
-		{"text": "Sell your baskets at the market. Ask for a fair price.", "goal": "Sell baskets", "target": "Marla"},
-		{"text": "Buy a cart from the cartwright, Bram.", "goal": "Buy a cart", "target": "Bram"},
-		{"text": "Ask the town clerk about land you could own.", "goal": "Ask the clerk", "target": "Clerk"},
-		{"text": "On the road home, goblins stole your purse! Find their hideout on the Reedway.", "goal": "Find the goblins", "target": "Tollmaster"},
+		{"text": "Dunmire gave you all its baskets. Walk the Reedway east to Cobbleford, the market town.", "goal": "Go to Cobbleford", "target": "ExitEast"},
+		{"text": "Sell the village baskets to Marla at the market. Ask a fair price.", "goal": "Sell the baskets", "target": "Marla"},
+		{"text": "A cart carries seed and tools home. Buy one from Bram the cartwright.", "goal": "Buy a cart", "target": "Bram"},
+		{"text": "Buy a deed for land of your own from the town clerk. It costs twenty coins.", "goal": "Buy the land deed", "target": "Clerk"},
+		{"text": "Goblins took your deed and your purse! Their hideout is in the reeds, south of the Reedway road.", "goal": "Get the deed back", "target": "ExitHideout|Tollmaster"},
 		{"text": "Bring the purse back to the clerk and buy the land deed.", "goal": "Buy the deed", "target": "Clerk"},
 	]},
 	"c1_bread": {"title": "Bread for the Road", "icon": "bread", "chapter": 1, "steps": [
@@ -42,30 +45,30 @@ const QUESTS := {
 	]},
 	# --- Chapter 2-6 main lines (content: story_lines_later.gd) ---------------
 	"c2_scout": {"title": "The Scout's Debt", "icon": "forest", "chapter": 2, "main": true, "steps": [
-		{"text": "Escort the caravan into Whisperwood. Find Wren the scout at the forest gate.", "goal": "Meet Wren", "target": "Wren"},
-		{"text": "The caravan is lost. Ask the forest folk for directions.", "goal": "Ask for directions", "target": "Hermit"},
-		{"text": "Guide the caravan to the river with clear directions.", "goal": "Guide the caravan", "target": "Caravan"},
+		{"text": "Your land lies past Whisperwood. Sol's tool caravan went in, and so did you. Now everyone is lost. Find Wren, the scout who owes Lyra.", "goal": "Find Wren", "target": "Wren|ExitEast|ExitOut"},
+		{"text": "Ask the forest hermit the way to the river.", "goal": "Ask for directions", "target": "Hermit"},
+		{"text": "Give the caravan clear directions.", "goal": "Guide the caravan", "target": "Caravan"},
 		{"text": "The Old Rootkeeper blocks the river road.", "goal": "Face the Rootkeeper", "target": "Rootkeeper"},
 	]},
 	"c3_plot": {"title": "A Plot of Mud", "icon": "farm", "chapter": 3, "main": true, "steps": [
-		{"text": "Your land is waiting. Invite settlers to join you.", "goal": "Find settlers", "target": "Oda"},
-		{"text": "Build the first houses. Tell the builders what you need.", "goal": "Build houses", "target": "Builder"},
-		{"text": "The flood is coming! Stop the Flood Crown.", "goal": "Stop the flood", "target": "Floodcrown"},
-		{"text": "Rebuild on higher ground with everyone.", "goal": "Rebuild", "target": "Oda"},
+		{"text": "Your land at last. Tam the builder stayed from Sol's caravan. Tell him what you need.", "goal": "Talk to Tam", "target": "Builder"},
+		{"text": "Build a well and the first houses at the Kingdom board.", "goal": "Build houses", "target": "KingdomBoard"},
+		{"text": "The Ashvale dam burst upstream! Stop the Flood Crown.", "goal": "Stop the flood", "target": "Floodcrown"},
+		{"text": "People are coming up the road from Dunmire. Meet them.", "goal": "Meet Oda", "target": "Oda"},
 	]},
 	"c4_neighbours": {"title": "Neighbours", "icon": "deal", "chapter": 4, "main": true, "steps": [
-		{"text": "Ashvale says the river is theirs. Go to the hearing.", "goal": "Go to the hearing", "target": "Judge"},
-		{"text": "You lost the first hearing. Find witnesses who saw what happened.", "goal": "Find witnesses", "target": "Witness"},
+		{"text": "Ashvale is rebuilding its dam and says the river is theirs. Go to the hearing in Ashvale.", "goal": "Go to the hearing", "target": "Judge|ExitNorth"},
+		{"text": "You lost the first hearing. Find a witness who saw them close the river.", "goal": "Find a witness", "target": "Witness"},
 		{"text": "Win the second hearing. Tell the judge what happened.", "goal": "Win the hearing", "target": "Judge"},
-		{"text": "Corrin's champion challenges you.", "goal": "Face the champion", "target": "Champion"},
+		{"text": "Corrin's champion, a gift from Varl, challenges you.", "goal": "Face the champion", "target": "Champion"},
 	]},
 	"c5_council": {"title": "The Council", "icon": "vote", "chapter": 5, "main": true, "steps": [
-		{"text": "Your town needs a council. Ask each leader politely to join.", "goal": "Form the council", "target": "Elder"},
-		{"text": "Sable sold the treaty to Varl! Talk to the valley leaders again.", "goal": "Renegotiate", "target": "Envoy"},
-		{"text": "Stop Sable at the old bridge.", "goal": "Stop Sable", "target": "Sable"},
+		{"text": "Your town needs a council. Ask Elder Brenna and Envoy Rask politely to join.", "goal": "Form the council", "target": "Elder|ExitSouth"},
+		{"text": "Sable stole the treaty for Varl, and Varl cut the river. Win the valleys back.", "goal": "Talk to Envoy Rask", "target": "Envoy"},
+		{"text": "Stop Sable at the old bridge, south of town.", "goal": "Stop Sable", "target": "Sable|ExitSouth"},
 	]},
 	"c6_crown": {"title": "Crown of Words", "icon": "crown", "chapter": 6, "main": true, "steps": [
-		{"text": "Varl's soldiers hold the pass. Speak to them, win them over.", "goal": "Win the soldiers", "target": "Soldier"},
+		{"text": "Varl's soldiers hold the east pass. Speak to them, win them over.", "goal": "Win the soldiers", "target": "Soldier|ExitEast|ExitNorth"},
 		{"text": "Face Marshal Varl Ironmouth.", "goal": "Face Varl", "target": "Varl"},
 		{"text": "Give your speech before every valley.", "goal": "Your speech", "target": "Podium"},
 	]},
