@@ -359,7 +359,7 @@ func _test_smith() -> void:
 	_check("smith: the held stick isn't offered", not chips.any(func(t): return str(t).contains("Stick")), str(chips))
 	var axe_chip := _chip("Axe")
 	_check("smith: each weapon chip shows its art", axe_chip != null and axe_chip.icon == WeaponCatalog.get_weapon("axe").texture)
-	_check("smith: a Back chip", chips.any(func(t): return str(t).ends_with("Back")), str(chips))
+	_check("smith: no Back chip (Leave ends the talk)", not chips.any(func(t): return str(t).ends_with("Back")), str(chips))
 	conv.submit_transcript("axe")
 	await _frames()
 	_check("smith: the axe offer names its price", conv.current_line().contains("%d coins" % axe_price), conv.current_line())

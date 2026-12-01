@@ -371,7 +371,8 @@ func _pick_weapon(id: String) -> void:
 	_say(_offer_line())
 
 
-## One chip per weapon except the one in his hand, then Back.
+## One chip per weapon except the one in his hand. No Back chip: the Leave
+## button ends the talk (saying "back" still returns to the Smith's menu).
 func _armory_choices() -> Array:
 	var raw: Array = []
 	for id in WeaponCatalog.ids():
@@ -382,7 +383,6 @@ func _armory_choices() -> Array:
 		if PlayerManager.owns_weapon(id):
 			label = "Use %s" % w.display_name
 		raw.append({"id": CampShop.WEAPON_PREFIX + id, "label": label, "say": w.display_name, "icon": w.texture})
-	raw.append({"id": "back", "label": "Back", "say": "Back"})
 	return raw
 
 

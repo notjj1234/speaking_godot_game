@@ -84,7 +84,7 @@ func _start_intro() -> bool:
 		_intro_step(&"pip", ["Collector"], "Pip sews bigger bags, so you can carry more heals."),
 		_intro_step(&"mira", ["Tailor", "Mirror"], "Mira gives you a new look. So does the mirror."),
 		_intro_step(&"tips", ["Scout", "Bard"], "Wren and Lyra share tips. Talk to them any time."),
-		_intro_step(&"fire", ["CampFire"], "Ready? Go to the fire and choose Fight on."),
+		_intro_step(&"fire", ["CampFire"], "Ready? Go to the fire and choose Continue."),
 	]
 	intro_banner.set_skip(end_intro)
 	intro_coach.finished.connect(end_intro)
@@ -168,7 +168,7 @@ func _start_tour() -> void:
 		{"id": &"buy", "goal": "Buy something", "begin": func(): return conversation.purchase_made,
 			"point": _point_buy,
 			"text": "Buy something! You seal each deal by saying a phrase - more speaking practice."},
-		{"id": &"fire", "goal": "Go to the fire", "point": func(): return get_node_or_null("CampFire"), "text": "When you're ready, go to the fire and choose Fight. Good luck out there!"},
+		{"id": &"fire", "goal": "Go to the fire", "point": func(): return get_node_or_null("CampFire"), "text": "When you're ready, go to the fire and choose Continue. Good luck out there!"},
 	]
 	tour_coach.start(tour_banner)
 	# A conversation owns the screen: the coach steps aside until it closes.

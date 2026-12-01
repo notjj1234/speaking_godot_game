@@ -1,7 +1,7 @@
 class_name CampFire
 extends Node2D
 ## The camp's fire: walk up and press the interact key (F) / Rest, then say (or tap)
-## Fight on, Journal or Title. The choices run through the camp's
+## Continue, Journal or Title. The choices run through the camp's
 ## CampConversation ("fire" lines); Camp handles the chosen action.
 
 const PORTRAIT := preload("res://levels/endless_horde/camp/camp_fire_portrait.tres")
@@ -24,7 +24,7 @@ func _ready() -> void:
 	prompt_label.visible = false
 	prompt_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	prompt_label.text = prompt_text("Rest")
-	job_badge = JobBadge.make(BADGE_ICON, "Fight on", BADGE_HEIGHT)
+	job_badge = JobBadge.make(BADGE_ICON, "Continue", BADGE_HEIGHT)
 	add_child(job_badge)
 	_start_flicker()
 
