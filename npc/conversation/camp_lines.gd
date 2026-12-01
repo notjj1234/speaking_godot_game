@@ -149,9 +149,9 @@ const NPCS := {
 	},
 	"fire": {
 		"name": "Campfire",
-		"greet": ["Rest and fight on? Say fight on, journal, or main menu."],
+		"greet": ["Rest a while? Say continue, journal, or main menu."],
 		"anything_else": "The fire crackles.",
-		"clarify": ["The fire crackles. Say fight on, journal, or main menu."],
+		"clarify": ["The fire crackles. Say continue, journal, or main menu."],
 		"farewell": "You stay by the fire a while.",
 		"practice_intro": "'%s'",
 		"praise_first": "",
@@ -160,9 +160,9 @@ const NPCS := {
 		"refuse": {"broke": "", "maxed": "", "full": ""},
 		"offers": {
 			"fight": {
-				"label": "Fight on",
+				"label": "Continue",
 				"action": true,
-				"phrases": ["fight on", "fight", "continue", "keep going", "go back", "resume", "battle"],
+				"phrases": ["continue", "fight on", "fight", "keep going", "go back", "resume", "battle"],
 			},
 			"journal": {
 				"label": "Journal",
